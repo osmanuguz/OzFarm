@@ -29,6 +29,10 @@ jobs:
         run: npm ci
       - name: Projeyi derle
         run: npm run build
+      - name: GitHub Pages yapilandir
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Pages paketini hazirla
         uses: actions/upload-pages-artifact@v3
         with:
