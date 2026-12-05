@@ -16,6 +16,7 @@ import {
   createForestTiles,
   createHouseTiles,
   createInitialTiles,
+  createMountainTiles,
   getMaxSoilForLevel,
   getXpNeededForLevel,
   isFestivalDay,
@@ -45,6 +46,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     visitedZones: ["farm"],
     wishedToday: false,
     campRestedToday: false,
+    hotspringUsedToday: false,
     gold: 160,
     level: 1,
     xp: 0,
@@ -64,6 +66,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     tiles: createInitialTiles(),
     forestTiles: createForestTiles(),
     beachTiles: createBeachTiles(),
+    mountainTiles: createMountainTiles(),
     houseTiles: createHouseTiles(),
     houseDecor: { hali: false, bitki: false, tablo: false, somine: false },
     seeds: {
@@ -114,6 +117,8 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       inci: 0,
       denizyildizi: 0,
       mercan: 0,
+      buz_cicegi: 0,
+      safir: 0,
       omlet: 0,
       havuc_kek: 0,
       balik_izgara: 0,
@@ -185,12 +190,14 @@ export function loadSavedState() {
         if (r === 15 && (c === 21 || c === 22)) return { ...base, type: "pier" };
         if (c === 0 && (r === 9 || r === 10)) return { ...base, type: "gate_forest" };
         if (r === MAP_ROWS - 1 && (c === 13 || c === 14)) return { ...base, type: "gate_beach" };
+        if (r === 0 && (c === 11 || c === 12)) return { ...base, type: "gate_mountain" };
         if (
           (c === 10 && r >= 4 && r <= 6) ||
           (c === 18 && r >= 4 && r <= 6) ||
           (r === 15 && c >= 18 && c <= 20) ||
           (r === 9 && c >= 1 && c <= 3) ||
-          (c === 13 && r >= 17 && r <= 18)
+          (c === 13 && r >= 17 && r <= 18) ||
+          (c === 12 && r >= 1 && r <= 6)
         ) {
           return { ...base, type: "path" };
         }
@@ -249,7 +256,11 @@ export function loadSavedState() {
       tiles: migratedTiles,
       forestTiles: migratedForest,
       beachTiles: migratedBeach,
+      mountainTiles: Array.isArray(parsed.mountainTiles) && parsed.mountainTiles.length === MAP_ROWS
+        ? parsed.mountainTiles
+        : createMountainTiles(),
       houseTiles: createHouseTiles(),
+      hotspringUsedToday: Boolean(parsed.hotspringUsedToday),
       houseDecor: { ...initial.houseDecor, ...(parsed.houseDecor || {}) },
       currentZone: parsed.currentZone || "farm",
       visitedZones: Array.isArray(parsed.visitedZones) && parsed.visitedZones.length > 0
@@ -498,6 +509,12 @@ export function advanceDay(prev) {
     ["inci", "denizyildizi", "mercan"],
     7
   );
+  const nextMountainTiles = respawnZoneForage(
+    prev.mountainTiles || createMountainTiles(),
+    "grass",
+    ["buz_cicegi", "safir"],
+    6
+  );
 
   // Eğer başka vadide uyuduysa sabah çiftlik evinin önünde uyansın
   const nextPlayer =
@@ -514,6 +531,7 @@ export function advanceDay(prev) {
     currentZone: "farm",
     wishedToday: false,
     campRestedToday: false,
+    hotspringUsedToday: false,
     player: nextPlayer,
     gold: prev.gold + binEarned,
     energy: maxEnergy,
@@ -523,6 +541,7 @@ export function advanceDay(prev) {
     tiles: nextTiles,
     forestTiles: nextForestTiles,
     beachTiles: nextBeachTiles,
+    mountainTiles: nextMountainTiles,
     animals: nextAnimals,
     npcs: nextNpcs,
     pet: nextPet,

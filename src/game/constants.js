@@ -114,6 +114,8 @@ export const FORAGE_ITEMS = {
   inci: { id: "inci", ad: "Okyanus İncisi", emoji: "🦪", satisFiyat: 240, enerji: 0, xp: 34 },
   denizyildizi: { id: "denizyildizi", ad: "Denizyıldızı", emoji: "⭐", satisFiyat: 115, enerji: 0, xp: 18 },
   mercan: { id: "mercan", ad: "Kırmızı Mercan", emoji: "🪸", satisFiyat: 145, enerji: 0, xp: 22 },
+  buz_cicegi: { id: "buz_cicegi", ad: "Buz Çiçeği", emoji: "❄️", satisFiyat: 210, enerji: 45, xp: 32 },
+  safir: { id: "safir", ad: "Zirve Safiri", emoji: "💠", satisFiyat: 360, enerji: 0, xp: 52 },
 };
 
 export const ZONES = {
@@ -134,6 +136,12 @@ export const ZONES = {
     ad: "Güneşli Kumsal Vadisi",
     emoji: "🏖️",
     aciklama: "Okyanus incileri, mercanlar ve derin deniz balıkçılığı.",
+  },
+  mountain: {
+    id: "mountain",
+    ad: "Karlı Zirve Vadisi",
+    emoji: "⛰️",
+    aciklama: "Sıcak kaplıca, buz çiçekleri ve kristal mağarası.",
   },
   house: {
     id: "house",
@@ -639,6 +647,14 @@ export const QUESTS = [
     kontrol: (s) => (s.visitedZones || []).includes("beach"),
     ilerleme: (s) => ((s.visitedZones || []).includes("beach") ? "1 / 1" : "0 / 1"),
   },
+  {
+    id: "q_mountain",
+    baslik: "Zirve Dağcısı",
+    aciklama: "Kuzey Kapısı'ndan geçerek Karlı Zirve Vadisi'ni keşfet.",
+    odul: 200,
+    kontrol: (s) => (s.visitedZones || []).includes("mountain"),
+    ilerleme: (s) => ((s.visitedZones || []).includes("mountain") ? "1 / 1" : "0 / 1"),
+  },
 ];
 
 // Harita kare tipleri:
@@ -689,9 +705,15 @@ export function createInitialTiles() {
         (c === 5 && r >= 6 && r <= 8) ||
         (r === 15 && c >= 18 && c <= 20) ||
         (r === 9 && c >= 1 && c <= 3) ||
-        (c === 13 && r >= 17 && r <= 18)
+        (c === 13 && r >= 17 && r <= 18) ||
+        (c === 12 && r >= 1 && r <= 6)
       ) {
         type = "path";
+      }
+
+      // Kuzey Kapısı -> Karlı Zirve Vadisi (r = 0, cols 11..12)
+      if (r === 0 && (c === 11 || c === 12)) {
+        type = "gate_mountain";
       }
 
       // Batı Kapısı -> Zümrüt Orman Vadisi (c = 0, rows 9..10)
@@ -946,6 +968,71 @@ export function createBeachTiles() {
   return tiles;
 }
 
+export function createMountainTiles() {
+  const tiles = [];
+  for (let r = 0; r < MAP_ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < MAP_COLS; c++) {
+      let type = "grass";
+      if (r === 0 || r === MAP_ROWS - 1 || c === 0 || c === MAP_COLS - 1) {
+        type = "tree";
+      }
+      // Güney Kapısı -> Bereket Vadisi'ne dönüş (r = 19, cols 11..12)
+      if (r === MAP_ROWS - 1 && (c === 11 || c === 12)) {
+        type = "gate_farm_from_mountain";
+      }
+      // Taş patika (kapıdan kaplıcaya ve Zirve Pazarı'na)
+      if (
+        (c === 12 && r >= 10 && r <= 18) ||
+        (r === 11 && c >= 6 && c <= 20) ||
+        (c === 6 && r >= 6 && r <= 11) ||
+        (c === 20 && r >= 6 && r <= 11)
+      ) {
+        type = "path";
+      }
+      // Sıcak Kaplıca (cols 10..13, rows 7..9)
+      if (r >= 7 && r <= 9 && c >= 10 && c <= 13) {
+        type = "hotspring";
+      }
+      // Zirve Pazarı (cols 5..7, rows 4..5)
+      if (r >= 4 && r <= 5 && c >= 5 && c <= 7) {
+        type = "mountain_shop";
+      }
+      // Kristal Mağara / Maden (cols 19..20, rows 4..5)
+      if (r >= 4 && r <= 5 && c >= 19 && c <= 20) {
+        type = "mine";
+      }
+      // Karlı çam ağaçları
+      if (
+        type === "grass" &&
+        ((r === 3 && (c === 3 || c === 10 || c === 15 || c === 24)) ||
+          (r === 8 && (c === 3 || c === 23 || c === 26)) ||
+          (r === 14 && (c === 4 || c === 8 || c === 17 || c === 24)))
+      ) {
+        type = "tree";
+      }
+      row.push({
+        type,
+        decor: null,
+        tilled: false,
+        watered: false,
+        crop: null,
+        sprinkler: false,
+        beehive: false,
+        hasHoney: false,
+        forage: null,
+      });
+    }
+    tiles.push(row);
+  }
+  tiles[6][3].forage = "buz_cicegi";
+  tiles[13][6].forage = "safir";
+  tiles[15][19].forage = "buz_cicegi";
+  tiles[6][24].forage = "safir";
+  tiles[16][22].forage = "buz_cicegi";
+  return tiles;
+}
+
 export function createHouseTiles() {
   const tiles = [];
   for (let r = 0; r < MAP_ROWS; r++) {
@@ -995,9 +1082,11 @@ export function isTileSolid(tile) {
     tile.type === "shop" ||
     tile.type === "forest_shop" ||
     tile.type === "beach_shop" ||
+    tile.type === "mountain_shop" ||
     tile.type === "mill" ||
     tile.type === "mine" ||
     tile.type === "fountain" ||
+    tile.type === "hotspring" ||
     tile.type === "campfire" ||
     tile.type === "lighthouse" ||
     tile.type === "void" ||

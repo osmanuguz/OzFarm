@@ -62,6 +62,7 @@ function getActiveTiles(st) {
   const z = st.currentZone || "farm";
   if (z === "forest") return st.forestTiles || st.tiles;
   if (z === "beach") return st.beachTiles || st.tiles;
+  if (z === "mountain") return st.mountainTiles || st.tiles;
   if (z === "house") return st.houseTiles || st.tiles;
   return st.tiles;
 }
@@ -69,6 +70,7 @@ function getActiveTiles(st) {
 function getZoneTileKey(zoneId) {
   if (zoneId === "forest") return "forestTiles";
   if (zoneId === "beach") return "beachTiles";
+  if (zoneId === "mountain") return "mountainTiles";
   return "tiles";
 }
 
@@ -420,6 +422,31 @@ export default function App() {
         travelToZone("farm", 5.5, 6.4, "down");
         return;
       }
+      if (tile.type === "gate_mountain") {
+        travelToZone("mountain", 12, 17.8, "up");
+        return;
+      }
+      if (tile.type === "gate_farm_from_mountain") {
+        travelToZone("farm", 12.2, 1.8, "down");
+        return;
+      }
+      if (tile.type === "hotspring") {
+        if (st.hotspringUsedToday) {
+          showToast("♨️ Bugün kaplıcada dinlendin! Yarın tekrar tamamen yenilenebilirsin.");
+          return;
+        }
+        sfx.quest();
+        const draft = {
+          ...st,
+          hotspringUsedToday: true,
+          energy: st.maxEnergy,
+        };
+        addParticle(st.player.x, st.player.y - 24, "♨️ Enerji %100 Doldu!", "#8ce0ff");
+        showToast("♨️ Sıcak kaplıcada tüm yorgunluğun gitti! Enerjin tamamen doldu!");
+        setGameState(draft);
+        saveGameState(draft);
+        return;
+      }
       if (tile.type === "bed") {
         handleSleep();
         return;
@@ -472,8 +499,13 @@ export default function App() {
         return;
       }
 
-      // 3. Pazar Tezgahları (Bereket Vadisi, Orman Pazarı ve Kumsal Pazarı)
-      if (tile.type === "shop" || tile.type === "forest_shop" || tile.type === "beach_shop") {
+      // 3. Pazar Tezgahları (Bereket Vadisi, Orman, Kumsal ve Zirve Pazarları)
+      if (
+        tile.type === "shop" ||
+        tile.type === "forest_shop" ||
+        tile.type === "beach_shop" ||
+        tile.type === "mountain_shop"
+      ) {
         setShopOpen(true);
         return;
       }
@@ -955,6 +987,10 @@ export default function App() {
               travelToZone("farm", 13.5, 17.8, "up");
             } else if (stepTile?.type === "gate_farm_from_house") {
               travelToZone("farm", 5.5, 6.4, "down");
+            } else if (stepTile?.type === "gate_mountain") {
+              travelToZone("mountain", 12, 17.8, "up");
+            } else if (stepTile?.type === "gate_farm_from_mountain") {
+              travelToZone("farm", 12.2, 1.8, "down");
             }
 
             if (Math.abs(dx) > Math.abs(dy)) {

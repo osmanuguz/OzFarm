@@ -24,7 +24,9 @@ function drawTree(ctx, x, y, time, seasonId, r, c, atlas, zoneId = "farm") {
       ? atlas.pine
       : zoneId === "beach"
         ? atlas.palm
-        : atlas.tree[seasonId] || atlas.tree.ilkbahar;
+        : zoneId === "mountain"
+          ? atlas.tree.kis
+          : atlas.tree[seasonId] || atlas.tree.ilkbahar;
   const sway = Math.sin(time * 1.3 + r * 0.7 + c * 0.5) * 1.1;
   ctx.drawImage(sprite, x - 8 + sway, y - 14);
 }
@@ -518,10 +520,10 @@ function drawMinimap(ctx, canvasWidth, canvasHeight, state, time, activeTiles, z
       else if (tile.type === "path") col = "#d4bd96";
       else if (tile.type === "tree") col = "#2a632e";
       else if (tile.type === "house" || tile.type === "house_door") col = "#b54236";
-      else if (tile.type === "shop" || tile.type === "forest_shop" || tile.type === "beach_shop") col = "#d94f3d";
+      else if (tile.type === "shop" || tile.type === "forest_shop" || tile.type === "beach_shop" || tile.type === "mountain_shop") col = "#d94f3d";
       else if (tile.type === "mill") col = "#e0d2ba";
       else if (tile.type === "mine") col = "#59544e";
-      else if (tile.type === "fountain") col = "#5ce1e6";
+      else if (tile.type === "fountain" || tile.type === "hotspring") col = "#5ce1e6";
       else if (tile.type === "campfire") col = "#ff8c2b";
       else if (tile.type === "lighthouse") col = "#f25c54";
       else if (tile.type.startsWith("gate_")) col = "#ffe042";
@@ -900,6 +902,34 @@ function drawForageItem(ctx, x, y, forageId, time) {
     ctx.moveTo(x + 24, y + 25);
     ctx.lineTo(x + 33, y + 18 + pulse * 0.3);
     ctx.stroke();
+  } else if (forageId === "buz_cicegi") {
+    ctx.fillStyle = "#8ce0ff";
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI * 2) / 6;
+      ctx.beginPath();
+      ctx.ellipse(x + 24 + Math.cos(a) * 6, y + 24 + Math.sin(a) * 6 + pulse * 0.3, 4.5, 2.2, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 24 + pulse * 0.3, 3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (forageId === "safir") {
+    ctx.fillStyle = "#2b7de9";
+    ctx.beginPath();
+    ctx.moveTo(x + 24, y + 13 + pulse * 0.3);
+    ctx.lineTo(x + 34, y + 24 + pulse * 0.3);
+    ctx.lineTo(x + 24, y + 35 + pulse * 0.3);
+    ctx.lineTo(x + 14, y + 24 + pulse * 0.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath();
+    ctx.moveTo(x + 24, y + 16 + pulse * 0.3);
+    ctx.lineTo(x + 29, y + 24 + pulse * 0.3);
+    ctx.lineTo(x + 24, y + 25 + pulse * 0.3);
+    ctx.closePath();
+    ctx.fill();
   } else {
     // Vadi çiçeği
     ctx.fillStyle = "#3a8f3d";
@@ -1405,6 +1435,48 @@ function drawHouseInterior(ctx, state, time) {
   }
 }
 
+function drawHotSpring(ctx, time) {
+  const x = 10 * TILE_SIZE;
+  const y = 7 * TILE_SIZE;
+  const w = 4 * TILE_SIZE;
+  const h = 3 * TILE_SIZE;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+
+  // Taş çevre kayaları
+  ctx.fillStyle = "#7a7c82";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, w * 0.48, h * 0.46, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#4d5057";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Sıcak turkuaz kaplıca suyu
+  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, w * 0.44);
+  g.addColorStop(0, "#6ee7f5");
+  g.addColorStop(1, "#2ba4c9");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, w * 0.42, h * 0.38, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Yükselen yumuşak buhar bulutları (4 adet)
+  for (let i = 0; i < 4; i++) {
+    const sy = ((time * 16 + i * 18) % 34);
+    const sx = cx - 45 + i * 30 + Math.sin(time * 2 + i) * 6;
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.42 - sy / 85})`;
+    ctx.beginPath();
+    ctx.arc(sx, cy - 8 - sy, 9 + sy * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#163547";
+  ctx.font = "bold 11px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("♨️ SICAK KAPLICA", cx, cy + 4);
+}
+
 function drawShippingBin(ctx) {
   const x = 8 * TILE_SIZE;
   const y = 5 * TILE_SIZE;
@@ -1635,11 +1707,16 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
       ? state.forestTiles || state.tiles
       : zoneId === "beach"
         ? state.beachTiles || state.tiles
-        : zoneId === "house"
-          ? state.houseTiles || state.tiles
-          : state.tiles;
+        : zoneId === "mountain"
+          ? state.mountainTiles || state.tiles
+          : zoneId === "house"
+            ? state.houseTiles || state.tiles
+            : state.tiles;
   const atlas = getTextureAtlas();
-  const grassTextures = atlas.grass[season.id] || atlas.grass.ilkbahar;
+  const grassTextures =
+    zoneId === "mountain"
+      ? atlas.grass.kis
+      : atlas.grass[season.id] || atlas.grass.ilkbahar;
   const unlockedSet = new Set(state.unlockedParcels || ["p_start"]);
   const worldW = MAP_COLS * TILE_SIZE;
   const worldH = MAP_ROWS * TILE_SIZE;
@@ -1884,6 +1961,7 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     drawShippingBin(ctx);
     drawValleyGate(ctx, 0, 9 * TILE_SIZE, TILE_SIZE, 2 * TILE_SIZE, "🌲 ZÜMRÜT ORMANI", time);
     drawValleyGate(ctx, 13 * TILE_SIZE, 19 * TILE_SIZE, 2 * TILE_SIZE, TILE_SIZE, "🏖️ KUMSAL VADİSİ", time);
+    drawValleyGate(ctx, 11 * TILE_SIZE, 0, 2 * TILE_SIZE, TILE_SIZE, "⛰️ KARLI ZİRVE", time);
   } else if (zoneId === "forest") {
     drawWishingFountain(ctx, time, Boolean(state.wishedToday));
     drawValleyMarket(
@@ -1909,6 +1987,23 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     );
     drawLighthouse(ctx, time, isNight);
     drawValleyGate(ctx, 13 * TILE_SIZE, 0, 2 * TILE_SIZE, TILE_SIZE, "🏡 BEREKET VADİSİ", time);
+  } else if (zoneId === "mountain") {
+    drawHotSpring(ctx, time);
+    drawValleyMarket(
+      ctx,
+      5 * TILE_SIZE,
+      4 * TILE_SIZE,
+      "ZİRVE PAZARI",
+      "#5b7fa6",
+      "#f2f7fc",
+      ["#8ce0ff", "#2b7de9", "#ffe066"]
+    );
+    // Zirve Kristal Madeni
+    ctx.save();
+    ctx.translate(1 * TILE_SIZE, 2 * TILE_SIZE);
+    drawMineEntrance(ctx, time, isNight);
+    ctx.restore();
+    drawValleyGate(ctx, 11 * TILE_SIZE, 19 * TILE_SIZE, 2 * TILE_SIZE, TILE_SIZE, "🏡 BEREKET VADİSİ", time);
   }
 
   // 3. Ağaçlar (Çiftlik: Meşe/Bahar, Orman: Çam, Kumsal: Palmiye — pre-baked 64x64 sprite'lar)
@@ -2005,6 +2100,16 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     }
     if (pCol >= 12 && pCol <= 15 && pRow >= 11 && pRow <= 16) {
       drawHint(14 * TILE_SIZE, 13.5 * TILE_SIZE, "[E] Okyanusta Balık Tut 🎣");
+    }
+  } else if (zoneId === "mountain") {
+    if (Math.hypot(pCol - 11.5, pRow - 8.5) < 3.2) {
+      drawHint(12 * TILE_SIZE, 6.8 * TILE_SIZE, "[E] Kaplıcada Yenilen ♨️");
+    }
+    if (Math.hypot(pCol - 6, pRow - 6) < 2.3) {
+      drawHint(6.5 * TILE_SIZE, 5.8 * TILE_SIZE, "[E] Zirve Pazarı 🏔️");
+    }
+    if (Math.hypot(pCol - 19.5, pRow - 6) < 2.2) {
+      drawHint(20 * TILE_SIZE, 5.8 * TILE_SIZE, "[E] Kristal Maden ⛏️");
     }
   } else if (zoneId === "house") {
     if (Math.hypot(pCol - 11, pRow - 7.5) < 2.2) {
