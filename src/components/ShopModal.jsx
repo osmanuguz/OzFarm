@@ -8,8 +8,11 @@ import {
   CROPS,
   FISH_TYPES,
   FORAGE_ITEMS,
+  FRUIT_TREES,
   LAND_PARCELS,
+  LANTERN_PRICE,
   MINERALS,
+  SCARECROW_PRICE,
   SPRINKLER_PRICE,
   UPGRADES,
   getMaxSoilForLevel,
@@ -27,6 +30,9 @@ export default function ShopModal({
   onBuyAnimal,
   onBuySprinkler,
   onBuyBeehive,
+  onBuySapling,
+  onBuyLantern,
+  onBuyScarecrow,
   onBuyUpgrade,
   onBuyParcel,
 }) {
@@ -321,6 +327,100 @@ export default function ShopModal({
                 className="farm-btn farm-btn-gold"
               >
                 Satın Al ({BEEHIVE_PRICE} 🪙)
+              </button>
+            </div>
+
+            {Object.values(FRUIT_TREES).map((ft) => (
+              <div
+                key={ft.id}
+                style={{
+                  background: "rgba(255,255,255,0.65)",
+                  border: "2px solid #b58958",
+                  borderRadius: "10px",
+                  padding: "12px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "10px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: "15px" }}>
+                    {ft.emoji} {ft.ad} (Çantada: {state.saplings?.[ft.id] || 0})
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "#5e3e22" }}>{ft.aciklama}</div>
+                </div>
+                <button
+                  type="button"
+                  disabled={state.gold < ft.fiyat}
+                  onClick={() => onBuySapling(ft.id)}
+                  className="farm-btn farm-btn-gold"
+                >
+                  Satın Al ({ft.fiyat} 🪙)
+                </button>
+              </div>
+            ))}
+
+            <div
+              style={{
+                background: "rgba(255,255,255,0.65)",
+                border: "2px solid #b58958",
+                borderRadius: "10px",
+                padding: "12px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "10px",
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 800, fontSize: "15px" }}>
+                  🏮 Bahçe Feneri (Çantada: {state.lanterns || 0})
+                </div>
+                <div style={{ fontSize: "12.5px", color: "#5e3e22" }}>
+                  Tarlana yerleştir, akşamları çiftliğini sıcak altın ışıkla aydınlatsın!
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={state.gold < LANTERN_PRICE}
+                onClick={onBuyLantern}
+                className="farm-btn farm-btn-gold"
+              >
+                Satın Al ({LANTERN_PRICE} 🪙)
+              </button>
+            </div>
+
+            <div
+              style={{
+                background: "rgba(255,255,255,0.65)",
+                border: "2px solid #b58958",
+                borderRadius: "10px",
+                padding: "12px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "10px",
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 800, fontSize: "15px" }}>
+                  🌾 Kuş Korkuluğu (Çantada: {state.scarecrows || 0})
+                </div>
+                <div style={{ fontSize: "12.5px", color: "#5e3e22" }}>
+                  Etrafındaki 5×5 alandaki mahsullerin Altın/Gümüş kalite şansını artırır!
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={state.gold < SCARECROW_PRICE}
+                onClick={onBuyScarecrow}
+                className="farm-btn farm-btn-gold"
+              >
+                Satın Al ({SCARECROW_PRICE} 🪙)
               </button>
             </div>
           </div>

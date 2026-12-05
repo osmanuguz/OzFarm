@@ -8,12 +8,15 @@ import {
   CROPS,
   FISH_TYPES,
   FORAGE_ITEMS,
+  FRUIT_TREES,
   HOUSE_DECOR,
   LAND_PARCELS,
+  LANTERN_PRICE,
   MAP_COLS,
   MAP_ROWS,
   MINERALS,
   QUESTS,
+  SCARECROW_PRICE,
   SEASONS,
   SPRINKLER_PRICE,
   TILE_SIZE,
@@ -117,6 +120,39 @@ function buildHotbar(state) {
       emoji: "🐝",
       label: "Kovan",
       count: state.beehives,
+    });
+  }
+
+  for (const ft of Object.values(FRUIT_TREES)) {
+    const qty = state.saplings?.[ft.id] || 0;
+    if (qty > 0) {
+      slots.push({
+        id: ft.id,
+        kind: "sapling",
+        emoji: ft.emoji,
+        label: ft.id === "elma_agaci" ? "Elma F." : "Kiraz F.",
+        count: qty,
+      });
+    }
+  }
+
+  if ((state.lanterns || 0) > 0) {
+    slots.push({
+      id: "lantern",
+      kind: "lantern",
+      emoji: "🏮",
+      label: "Fener",
+      count: state.lanterns,
+    });
+  }
+
+  if ((state.scarecrows || 0) > 0) {
+    slots.push({
+      id: "scarecrow",
+      kind: "scarecrow",
+      emoji: "🌾",
+      label: "Korkuluk",
+      count: state.scarecrows,
     });
   }
 
@@ -569,6 +605,34 @@ export default function App() {
         }
       }
 
+      // 3b5. Meyve Ağacından olgun meyve toplama
+      if (tile.fruitTree && tile.fruitTree.hasFruit) {
+        const ftDef = FRUIT_TREES[tile.fruitTree.id];
+        if (ftDef) {
+          const nextTiles = st.tiles.map((row, rIdx) =>
+            rIdx === target.r
+              ? row.map((cell, cIdx) =>
+                  cIdx === target.c ? { ...cell, fruitTree: { ...cell.fruitTree, hasFruit: false } } : cell
+                )
+              : row
+          );
+          const draft = {
+            ...st,
+            tiles: nextTiles,
+            produce: { ...st.produce, [ftDef.urun]: (st.produce[ftDef.urun] || 0) + 1 },
+          };
+          markDiscovered(draft, ftDef.urun);
+          grantXp(draft, 16, target.c * TILE_SIZE + 24, target.r * TILE_SIZE);
+          checkQuestsOnState(draft);
+          sfx.harvest();
+          addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, `+1 ${ftDef.emoji}`, "#ffe066");
+          showToast(`${ftDef.emoji} Taze ${ftDef.urun === "elma" ? "Kırmızı Elma" : "Vadi Kirazı"} topladın!`);
+          setGameState(draft);
+          saveGameState(draft);
+          return;
+        }
+      }
+
       // 3b4. Arı Kovanından taze bal toplama
       if (tile.beehive && tile.hasHoney) {
         const nextTiles = st.tiles.map((row, rIdx) =>
@@ -856,6 +920,75 @@ export default function App() {
         sfx.craft();
         addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, "🐝 Arı Kovanı!", "#ffd94a");
         showToast("🐝 Arı kovanı kuruldu! Her sabah bal üretecek.");
+        setGameState(draft);
+        saveGameState(draft);
+        return;
+      }
+
+      // 12. Meyve Fidanı Dikimi
+      if (active.kind === "sapling") {
+        const qty = st.saplings?.[active.id] || 0;
+        if (qty <= 0) return;
+        if (tile.type !== "soil" || tile.crop || tile.sprinkler || tile.beehive || tile.fruitTree || tile.lantern || tile.scarecrow) {
+          showToast("Fidanı boş bir tarla karesine dikebilirsin.");
+          return;
+        }
+        const nextTiles = st.tiles.map((row, rIdx) =>
+          rIdx === target.r
+            ? row.map((cell, cIdx) =>
+                cIdx === target.c ? { ...cell, fruitTree: { id: active.id, age: 0, hasFruit: false } } : cell
+              )
+            : row
+        );
+        const draft = {
+          ...st,
+          saplings: { ...(st.saplings || {}), [active.id]: qty - 1 },
+          tiles: nextTiles,
+        };
+        sfx.plant();
+        addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, `${active.emoji} Fidan Dikildi!`, "#9be564");
+        showToast(`${active.emoji} Meyve fidanı dikildi! 3 günde büyüyüp meyve verecek.`);
+        setGameState(draft);
+        saveGameState(draft);
+        return;
+      }
+
+      // 13. Bahçe Feneri Yerleştirme
+      if (active.kind === "lantern") {
+        if ((st.lanterns || 0) <= 0) return;
+        if (tile.type !== "soil" || tile.crop || tile.sprinkler || tile.beehive || tile.fruitTree || tile.lantern || tile.scarecrow) {
+          showToast("Feneri boş bir tarla karesine yerleştirebilirsin.");
+          return;
+        }
+        const nextTiles = st.tiles.map((row, rIdx) =>
+          rIdx === target.r
+            ? row.map((cell, cIdx) => (cIdx === target.c ? { ...cell, lantern: true } : cell))
+            : row
+        );
+        const draft = { ...st, lanterns: (st.lanterns || 0) - 1, tiles: nextTiles };
+        sfx.craft();
+        addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, "🏮 Fener Kuruldu!", "#ffe066");
+        setGameState(draft);
+        saveGameState(draft);
+        return;
+      }
+
+      // 14. Kuş Korkuluğu Yerleştirme
+      if (active.kind === "scarecrow") {
+        if ((st.scarecrows || 0) <= 0) return;
+        if (tile.type !== "soil" || tile.crop || tile.sprinkler || tile.beehive || tile.fruitTree || tile.lantern || tile.scarecrow) {
+          showToast("Korkuluğu boş bir tarla karesine yerleştirebilirsin.");
+          return;
+        }
+        const nextTiles = st.tiles.map((row, rIdx) =>
+          rIdx === target.r
+            ? row.map((cell, cIdx) => (cIdx === target.c ? { ...cell, scarecrow: true } : cell))
+            : row
+        );
+        const draft = { ...st, scarecrows: (st.scarecrows || 0) - 1, tiles: nextTiles };
+        sfx.craft();
+        addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, "🌾 Korkuluk!", "#ffe066");
+        showToast("🌾 Kuş Korkuluğu dikildi! Etrafındaki mahsuller daha kaliteli çıkacak.");
         setGameState(draft);
         saveGameState(draft);
       }
@@ -1288,6 +1421,45 @@ export default function App() {
       };
       saveGameState(next);
       showToast("🐝 Arı Kovanı çantana eklendi! Tarlana yerleştir.");
+      return next;
+    });
+  }
+
+  function handleBuySapling(treeId) {
+    const ft = FRUIT_TREES[treeId];
+    if (!ft) return;
+    setGameState((prev) => {
+      if (prev.gold < ft.fiyat) return prev;
+      sfx.coin();
+      const next = {
+        ...prev,
+        gold: prev.gold - ft.fiyat,
+        saplings: { ...(prev.saplings || {}), [treeId]: (prev.saplings?.[treeId] || 0) + 1 },
+      };
+      saveGameState(next);
+      showToast(`${ft.emoji} ${ft.ad} çantana eklendi! Tarlana dik.`);
+      return next;
+    });
+  }
+
+  function handleBuyLantern() {
+    setGameState((prev) => {
+      if (prev.gold < LANTERN_PRICE) return prev;
+      sfx.coin();
+      const next = { ...prev, gold: prev.gold - LANTERN_PRICE, lanterns: (prev.lanterns || 0) + 1 };
+      saveGameState(next);
+      showToast("🏮 Bahçe Feneri çantana eklendi!");
+      return next;
+    });
+  }
+
+  function handleBuyScarecrow() {
+    setGameState((prev) => {
+      if (prev.gold < SCARECROW_PRICE) return prev;
+      sfx.coin();
+      const next = { ...prev, gold: prev.gold - SCARECROW_PRICE, scarecrows: (prev.scarecrows || 0) + 1 };
+      saveGameState(next);
+      showToast("🌾 Kuş Korkuluğu çantana eklendi!");
       return next;
     });
   }
@@ -1869,6 +2041,9 @@ export default function App() {
           onBuyAnimal={handleBuyAnimal}
           onBuySprinkler={handleBuySprinkler}
           onBuyBeehive={handleBuyBeehive}
+          onBuySapling={handleBuySapling}
+          onBuyLantern={handleBuyLantern}
+          onBuyScarecrow={handleBuyScarecrow}
           onBuyUpgrade={handleBuyUpgrade}
           onBuyParcel={handleBuyParcel}
         />

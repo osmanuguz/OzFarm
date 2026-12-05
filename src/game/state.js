@@ -119,6 +119,8 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       mercan: 0,
       buz_cicegi: 0,
       safir: 0,
+      elma: 0,
+      kiraz: 0,
       omlet: 0,
       havuc_kek: 0,
       balik_izgara: 0,
@@ -128,6 +130,9 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     discovered: [],
     sprinklers: 0,
     beehives: 0,
+    lanterns: 0,
+    scarecrows: 0,
+    saplings: { elma_agaci: 0, kiraz_agaci: 0 },
     maxMineFloor: 1,
     pet: {
       name: "Karabaş",
@@ -271,6 +276,9 @@ export function loadSavedState() {
       level: Math.max(1, Number(parsed.level) || 1),
       xp: Math.max(0, Number(parsed.xp) || 0),
       beehives: Math.max(0, Number(parsed.beehives) || 0),
+      lanterns: Math.max(0, Number(parsed.lanterns) || 0),
+      scarecrows: Math.max(0, Number(parsed.scarecrows) || 0),
+      saplings: { ...initial.saplings, ...(parsed.saplings || {}) },
       maxMineFloor: Math.max(1, Number(parsed.maxMineFloor) || 1),
       pet: parsed.pet ? { ...initial.pet, ...parsed.pet } : initial.pet,
       discovered: Array.isArray(parsed.discovered) ? parsed.discovered : [],
@@ -377,11 +385,23 @@ export function advanceDay(prev) {
   // Tarlaları büyüt
   let grownCount = 0;
   let readyCount = 0;
-  const nextTiles = prev.tiles.map((row) => row.map((cell) => ({ ...cell, crop: cell.crop ? { ...cell.crop } : null })));
+  const nextTiles = prev.tiles.map((row) =>
+    row.map((cell) => ({
+      ...cell,
+      crop: cell.crop ? { ...cell.crop } : null,
+      fruitTree: cell.fruitTree ? { ...cell.fruitTree } : null,
+    }))
+  );
 
   for (let r = 0; r < MAP_ROWS; r++) {
     for (let c = 0; c < MAP_COLS; c++) {
       const cell = nextTiles[r][c];
+      if (cell.fruitTree) {
+        cell.fruitTree.age += 1;
+        if (cell.fruitTree.age >= 3 && (cell.fruitTree.age - 3) % 2 === 0) {
+          cell.fruitTree.hasFruit = true;
+        }
+      }
       if (cell.crop && cell.watered) {
         const cropDef = CROPS[cell.crop.id];
         if (cropDef && cell.crop.age < cropDef.gun) {

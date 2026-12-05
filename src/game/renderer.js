@@ -1,5 +1,6 @@
 import {
   CROPS,
+  FRUIT_TREES,
   LAND_PARCELS,
   MAP_COLS,
   MAP_ROWS,
@@ -1477,6 +1478,110 @@ function drawHotSpring(ctx, time) {
   ctx.fillText("♨️ SICAK KAPLICA", cx, cy + 4);
 }
 
+function drawFruitTree(ctx, x, y, ft, time) {
+  const def = FRUIT_TREES[ft.id] || FRUIT_TREES.elma_agaci;
+  const mature = ft.age >= 3;
+  const cx = x + 24;
+
+  // Zemin gölgesi
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(cx, y + 40, mature ? 16 : 9, mature ? 6 : 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (!mature) {
+    // Fidan aşaması
+    ctx.fillStyle = "#6e4220";
+    ctx.fillRect(cx - 2, y + 24, 4, 15);
+    ctx.fillStyle = "#4ca848";
+    ctx.beginPath();
+    ctx.arc(cx, y + 20, 8 + ft.age * 2, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  // Olgun meyve ağacı gövdesi & yaprakları
+  ctx.fillStyle = "#693e1e";
+  ctx.fillRect(cx - 4, y + 22, 8, 18);
+  const sway = Math.sin(time * 2 + x * 0.05) * 1;
+  ctx.fillStyle = "#266e30";
+  ctx.beginPath();
+  ctx.arc(cx + sway, y + 16, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#45a349";
+  ctx.beginPath();
+  ctx.arc(cx - 3 + sway, y + 12, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (ft.hasFruit) {
+    const bob = Math.sin(time * 4) * 1.2;
+    ctx.fillStyle = def.renk;
+    [
+      [-7, 13],
+      [6, 15],
+      [0, 6],
+    ].forEach(([dx, dy]) => {
+      ctx.beginPath();
+      ctx.arc(cx + dx + sway, y + dy + bob, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+}
+
+function drawGardenLantern(ctx, x, y, isNight) {
+  const cx = x + 24;
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(cx, y + 40, 8, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#593518";
+  ctx.fillRect(cx - 2.5, y + 14, 5, 26);
+  ctx.fillRect(cx - 8, y + 12, 16, 3.5);
+  ctx.fillStyle = isNight ? "#ffe875" : "#ffd25c";
+  ctx.beginPath();
+  ctx.arc(cx, y + 20, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isNight) {
+    const g = ctx.createRadialGradient(cx, y + 20, 4, cx, y + 20, 56);
+    g.addColorStop(0, "rgba(255, 226, 120, 0.35)");
+    g.addColorStop(1, "rgba(255, 226, 120, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, y + 20, 56, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawScarecrow(ctx, x, y) {
+  const cx = x + 24;
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(cx, y + 40, 10, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ahşap direk ve kollar
+  ctx.fillStyle = "#6e4220";
+  ctx.fillRect(cx - 2.5, y + 14, 5, 26);
+  ctx.fillRect(cx - 14, y + 21, 28, 4);
+  // Gömlek
+  ctx.fillStyle = "#c84b31";
+  ctx.fillRect(cx - 7, y + 19, 14, 12);
+  // Kafa & hasır şapka
+  ctx.fillStyle = "#ebd09e";
+  ctx.beginPath();
+  ctx.arc(cx, y + 13, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#d9a73e";
+  ctx.beginPath();
+  ctx.ellipse(cx, y + 8, 11, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, y + 7, 6, Math.PI, 0);
+  ctx.fill();
+}
+
 function drawShippingBin(ctx) {
   const x = 8 * TILE_SIZE;
   const y = 5 * TILE_SIZE;
@@ -1774,6 +1879,15 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
           }
           if (tile.beehive) {
             drawBeehive(ctx, x, y, tile.hasHoney, time);
+          }
+          if (tile.fruitTree) {
+            drawFruitTree(ctx, x, y, tile.fruitTree, time);
+          }
+          if (tile.lantern) {
+            drawGardenLantern(ctx, x, y, state.minutes >= 1080);
+          }
+          if (tile.scarecrow) {
+            drawScarecrow(ctx, x, y);
           }
           if (tile.crop) {
             drawCrop(ctx, x, y, tile.crop, time);

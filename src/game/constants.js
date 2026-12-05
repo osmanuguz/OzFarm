@@ -116,7 +116,33 @@ export const FORAGE_ITEMS = {
   mercan: { id: "mercan", ad: "Kırmızı Mercan", emoji: "🪸", satisFiyat: 145, enerji: 0, xp: 22 },
   buz_cicegi: { id: "buz_cicegi", ad: "Buz Çiçeği", emoji: "❄️", satisFiyat: 210, enerji: 45, xp: 32 },
   safir: { id: "safir", ad: "Zirve Safiri", emoji: "💠", satisFiyat: 360, enerji: 0, xp: 52 },
+  elma: { id: "elma", ad: "Kırmızı Elma", emoji: "🍎", satisFiyat: 90, enerji: 28, xp: 16 },
+  kiraz: { id: "kiraz", ad: "Vadi Kirazı", emoji: "🍒", satisFiyat: 115, enerji: 32, xp: 20 },
 };
+
+export const FRUIT_TREES = {
+  elma_agaci: {
+    id: "elma_agaci",
+    ad: "Elma Fidanı",
+    emoji: "🍎",
+    fiyat: 260,
+    urun: "elma",
+    renk: "#e0362f",
+    aciklama: "Tarlana dik; 3 günde büyür, sonra her 2 günde taze Elma verir!",
+  },
+  kiraz_agaci: {
+    id: "kiraz_agaci",
+    ad: "Kiraz Fidanı",
+    emoji: "🍒",
+    fiyat: 320,
+    urun: "kiraz",
+    renk: "#c91e4a",
+    aciklama: "Tarlana dik; 3 günde büyür, sonra her 2 günde değerli Kiraz verir!",
+  },
+};
+
+export const LANTERN_PRICE = 95;
+export const SCARECROW_PRICE = 180;
 
 export const ZONES = {
   farm: {
