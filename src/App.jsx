@@ -53,6 +53,7 @@ import CraftingModal from "./components/CraftingModal";
 import CollectionModal from "./components/CollectionModal";
 import MineModal from "./components/MineModal";
 import KitchenModal from "./components/KitchenModal";
+import FestivalModal from "./components/FestivalModal";
 import StartScreen from "./components/StartScreen";
 import { NPC_DEFS } from "./game/npcs";
 
@@ -179,6 +180,7 @@ export default function App() {
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [mineOpen, setMineOpen] = useState(false);
   const [kitchenOpen, setKitchenOpen] = useState(false);
+  const [festivalOpen, setFestivalOpen] = useState(false);
   const [daySummary, setDaySummary] = useState(null);
   const [activeNpcId, setActiveNpcId] = useState(null);
   const [npcJustFulfilled, setNpcJustFulfilled] = useState(false);
@@ -195,6 +197,7 @@ export default function App() {
       collectionOpen ||
       mineOpen ||
       kitchenOpen ||
+      festivalOpen ||
       daySummary ||
       activeNpcId
   );
@@ -1028,6 +1031,7 @@ export default function App() {
           setCollectionOpen(false);
           setMineOpen(false);
           setKitchenOpen(false);
+          setFestivalOpen(false);
           setActiveNpcId(null);
         }
         return;
@@ -1735,6 +1739,22 @@ export default function App() {
     });
   }
 
+  function handleFinishFestival(res) {
+    setGameState((prev) => {
+      const draft = {
+        ...prev,
+        festivalDoneToday: true,
+        gold: prev.gold + res.gold,
+        trophies: (prev.trophies || 0) + (res.wonTrophy ? 1 : 0),
+        stats: { ...prev.stats, totalEarned: prev.stats.totalEarned + res.gold },
+      };
+      grantXp(draft, res.xp, prev.player.x, prev.player.y);
+      checkQuestsOnState(draft);
+      saveGameState(draft);
+      return draft;
+    });
+  }
+
   function handleToggleMusic() {
     const playing = toggleMusic();
     setMusicOn(playing);
@@ -1855,19 +1875,23 @@ export default function App() {
         </div>
 
         {festivalToday && (
-          <div
+          <button
+            type="button"
+            onClick={() => setFestivalOpen(true)}
             style={{
               background: "linear-gradient(90deg, #ffe066, #ff9ebb)",
               color: "#5c1a0e",
               fontWeight: 800,
               fontSize: "11px",
-              padding: "3px 8px",
+              padding: "4px 8px",
               borderRadius: "8px",
               textAlign: "center",
+              border: "1.5px solid #a65c14",
+              cursor: "pointer",
             }}
           >
-            🎊 Bereket Festivali! Tüm Satışlar +%25
-          </div>
+            🎊 Bereket Festivali! (+%25) • 🏆 Yarışmaya Katıl
+          </button>
         )}
 
         <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 800, fontSize: "15px", color: "#8a5209" }}>
@@ -2095,6 +2119,14 @@ export default function App() {
           onClose={() => setKitchenOpen(false)}
           onCook={handleCook}
           onBuyDecor={handleBuyDecor}
+        />
+      )}
+
+      {festivalOpen && (
+        <FestivalModal
+          state={gameState}
+          onClose={() => setFestivalOpen(false)}
+          onFinishContest={handleFinishFestival}
         />
       )}
 
