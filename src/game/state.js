@@ -71,7 +71,15 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     beachTiles: createBeachTiles(),
     mountainTiles: createMountainTiles(),
     houseTiles: createHouseTiles(),
-    houseDecor: { hali: false, bitki: false, tablo: false, somine: false },
+    houseDecor: {
+      hali: false,
+      bitki: false,
+      tablo: false,
+      somine: false,
+      koltuk: false,
+      kitaplik: false,
+      kupa_rafi: false,
+    },
     seeds: {
       bugday: 6,
       havuc: 2,

@@ -178,10 +178,13 @@ export const ZONES = {
 };
 
 export const HOUSE_DECOR = {
-  hali: { id: "hali", ad: "Anadolu Kilimi", emoji: "🧶", fiyat: 180, aciklama: "Salonun ortasına sıcak dokuma kilim serer." },
-  bitki: { id: "bitki", ad: "Salon Saksısı", emoji: "🪴", fiyat: 120, aciklama: "Pencere kenarına yemyeşil salon bitkisi ekler." },
-  tablo: { id: "tablo", ad: "Vadi Tablosu", emoji: "🖼️", fiyat: 220, aciklama: "Duvara Bereket Vadisi manzaralı tablo asar." },
-  somine: { id: "somine", ad: "Taş Şömine", emoji: "🔥", fiyat: 320, aciklama: "Kuzey duvara çıtırdayan sıcacık taş şömine kurar." },
+  hali: { id: "hali", ad: "Anadolu Kilimi", emoji: "🧶", fiyat: 180, aciklama: "Salonun ortasına püsküllü sıcak dokuma kilim serer." },
+  bitki: { id: "bitki", ad: "Salon Saksısı", emoji: "🪴", fiyat: 120, aciklama: "Pencere kenarına büyük terakota saksıda salon bitkisi ekler." },
+  tablo: { id: "tablo", ad: "Vadi Tablosu", emoji: "🖼️", fiyat: 220, aciklama: "Duvara altın çerçeveli Bereket Vadisi manzara tablosu asar." },
+  somine: { id: "somine", ad: "Taş Şömine", emoji: "🔥", fiyat: 320, aciklama: "Kuzey duvara odayı sıcak ışıkla aydınlatan taş şömine kurar." },
+  koltuk: { id: "koltuk", ad: "Kadife Koltuk", emoji: "🛋️", fiyat: 260, aciklama: "Şömine karşısına yumuşak yastıklı rahat okuma koltuğu koyar." },
+  kitaplik: { id: "kitaplik", ad: "Antika Kitaplık", emoji: "📚", fiyat: 190, aciklama: "Sol duvara tarım kitaplarıyla dolu ahşap kitaplık ekler." },
+  kupa_rafi: { id: "kupa_rafi", ad: "Kupa & Hazine Vitrini", emoji: "🏆", fiyat: 150, aciklama: "Sağ duvara kazandığın kupaları sergileyen ışıklı vitrin kurar." },
 };
 
 export const COOKING_RECIPES = {
