@@ -95,6 +95,7 @@ export const ANIMAL_PRODUCTS = {
   sut: { id: "sut", ad: "Çiftlik Sütü", emoji: "🥛", satisFiyat: 120, enerji: 35 },
   yun: { id: "yun", ad: "Doğal Yün", emoji: "🧶", satisFiyat: 145, enerji: 0 },
   bal: { id: "bal", ad: "Vadi Balı", emoji: "🍯", satisFiyat: 115, enerji: 36 },
+  tuy: { id: "tuy", ad: "Altın Ördek Tüyü", emoji: "🪶", satisFiyat: 140, enerji: 0 },
 };
 
 export const MINERALS = {
@@ -423,6 +424,14 @@ export const ANIMAL_TYPES = {
     fiyat: 220,
     urun: "yumurta",
     aciklama: "Her sabah taze yumurta verir.",
+  },
+  ordek: {
+    id: "ordek",
+    ad: "Göl Ördeği",
+    emoji: "🦆",
+    fiyat: 360,
+    urun: "tuy",
+    aciklama: "Her sabah değerli Altın Ördek Tüyü (🪶) verir.",
   },
   koyun: {
     id: "koyun",

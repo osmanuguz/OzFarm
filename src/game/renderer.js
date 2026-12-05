@@ -2027,6 +2027,20 @@ function drawAnimal(ctx, animal, time) {
     ctx.fillRect(x + 8, y - 3, 5, 4);
     ctx.fillStyle = "#222";
     ctx.fillRect(x + 4, y - 4, 2, 2);
+  } else if (animal.type === "ordek") {
+    // Yeşil başlı sevimli Göl Ördeği
+    ctx.fillStyle = "#e8e3d8";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1, 12, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1f7a4c";
+    ctx.beginPath();
+    ctx.arc(x + 8, y - 5, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f2a922";
+    ctx.fillRect(x + 12, y - 6, 6, 3.5);
+    ctx.fillStyle = "#111";
+    ctx.fillRect(x + 9, y - 7, 2, 2);
   } else if (animal.type === "koyun") {
     // Yumuşak yün bulutu koyun
     ctx.fillStyle = "#f7f3eb";
@@ -2068,7 +2082,14 @@ function drawAnimal(ctx, animal, time) {
     const floatY = Math.sin(time * 4) * 3;
     ctx.font = "15px sans-serif";
     ctx.textAlign = "center";
-    const prodIcon = animal.type === "tavuk" ? "🥚" : animal.type === "koyun" ? "🧶" : "🥛";
+    const prodIcon =
+      animal.type === "tavuk"
+        ? "🥚"
+        : animal.type === "ordek"
+          ? "🪶"
+          : animal.type === "koyun"
+            ? "🧶"
+            : "🥛";
     ctx.fillText(prodIcon, x, y - 18 + floatY);
   }
 }

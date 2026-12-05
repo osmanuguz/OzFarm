@@ -103,6 +103,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       sut: 0,
       yun: 0,
       bal: 0,
+      tuy: 0,
       alabalik: 0,
       sazan: 0,
       levrek: 0,
@@ -790,9 +791,11 @@ export function spawnAnimal(typeId, existingCount) {
   const isimler =
     typeId === "tavuk"
       ? ["Pamuk", "Çilli", "Gıdak", "Altın", "Boncuk", "Limon"]
-      : typeId === "koyun"
-      ? ["Yumak", "Bulut", "Kar", "Puf", "Kuzu", "İnci"]
-      : ["Sarıkız", "Benekli", "Sütlaç", "Papatya", "Karakız", "Badem"];
+      : typeId === "ordek"
+        ? ["Vakvak", "Maviş", "Gölge", "Zümrüt", "Çıtır", "Poyraz"]
+        : typeId === "koyun"
+          ? ["Yumak", "Bulut", "Kar", "Puf", "Kuzu", "İnci"]
+          : ["Sarıkız", "Benekli", "Sütlaç", "Papatya", "Karakız", "Badem"];
   const x = (21.5 + Math.random() * 4.5) * TILE_SIZE;
   const y = (4.5 + Math.random() * 4.5) * TILE_SIZE;
   return {
@@ -806,5 +809,6 @@ export function spawnAnimal(typeId, existingCount) {
     moveTimer: 1 + Math.random() * 2,
     hasProduct: true,
     pettedToday: false,
+    hearts: 0,
   };
 }

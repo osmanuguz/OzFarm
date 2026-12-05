@@ -478,21 +478,28 @@ export default function App() {
           const dist = Math.hypot(a.x - st.player.x, a.y - st.player.y);
           if (dist < TILE_SIZE * 1.35) {
             const def = ANIMAL_TYPES[a.type];
+            const nextHearts = Math.min(3, (a.hearts || 0) + (a.pettedToday ? 0 : 1));
+            const doubleBonus = a.hasProduct && nextHearts >= 3 && Math.random() < 0.35;
+            const qtyDrop = doubleBonus ? 2 : 1;
             const nextAnimals = st.animals.map((item, idx) =>
-              idx === i ? { ...item, pettedToday: true, hasProduct: false } : item
+              idx === i ? { ...item, pettedToday: true, hasProduct: false, hearts: nextHearts } : item
             );
             const nextProduce = { ...st.produce };
             if (a.hasProduct) {
-              nextProduce[def.urun] = (nextProduce[def.urun] || 0) + 1;
+              nextProduce[def.urun] = (nextProduce[def.urun] || 0) + qtyDrop;
               sfx.harvest();
-              const prodIcon = a.type === "tavuk" ? "+1 🥚" : a.type === "koyun" ? "+1 🧶" : "+1 🥛";
-              const prodName = a.type === "tavuk" ? "yumurta" : a.type === "koyun" ? "doğal yün" : "süt";
-              addParticle(a.x, a.y - 20, prodIcon, "#fff8b8");
-              showToast(`${a.name} sana taze ${prodName} verdi!`);
+              const prodIcon =
+                a.type === "tavuk" ? "🥚" : a.type === "ordek" ? "🪶" : a.type === "koyun" ? "🧶" : "🥛";
+              const prodName =
+                a.type === "tavuk" ? "yumurta" : a.type === "ordek" ? "altın tüy" : a.type === "koyun" ? "doğal yün" : "süt";
+              addParticle(a.x, a.y - 20, `+${qtyDrop} ${prodIcon}${doubleBonus ? " ❤️" : ""}`, "#fff8b8");
+              showToast(
+                `${a.name} (${"❤️".repeat(nextHearts)}) sana ${qtyDrop}× taze ${prodName} verdi!`
+              );
             } else {
               sfx.heart();
               addParticle(a.x, a.y - 20, "❤️", "#ff6b8b");
-              showToast(`${a.name} seni çok sevdi!`);
+              showToast(`${a.name} seni çok sevdi! (${"❤️".repeat(nextHearts)})`);
             }
             const updated = { ...st, animals: nextAnimals, produce: nextProduce };
             if (a.hasProduct) {
