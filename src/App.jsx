@@ -345,9 +345,20 @@ export default function App() {
       const pCol = Math.floor(st.player.x / TILE_SIZE);
       const pRow = Math.floor(st.player.y / TILE_SIZE);
       const target = customTile || getTargetTile(st);
+      const zoneId = st.currentZone || "farm";
+      const activeTilesEarly = getActiveTiles(st);
+      const targetTileEarly =
+        target.r >= 0 && target.r < MAP_ROWS && target.c >= 0 && target.c < MAP_COLS
+          ? activeTilesEarly[target.r][target.c]
+          : null;
+
+      // -1. Ev kapısına bakıyorsa veya tıkladıysa NPC/köpekten önce doğrudan eve gir!
+      if (zoneId === "farm" && targetTileEarly?.type === "house_door") {
+        travelToZone("house", 14.5, 12.8, "up");
+        return;
+      }
 
       // 0. Aktif vadide yakında köylü/komşu NPC varsa konuşma penceresini aç
-      const zoneId = st.currentZone || "farm";
       for (const npc of st.npcs || []) {
         const def = NPC_DEFS.find((d) => d.id === npc.id);
         if (!def || (def.zone || "farm") !== zoneId) continue;

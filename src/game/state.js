@@ -263,7 +263,11 @@ export function loadSavedState() {
       : generateDailyRequests(createInitialNpcs(), Math.max(1, Number(parsed.level) || 1), (parsed.animals || []).length > 0);
     const defaultNpcs = createInitialNpcs();
     const existingIds = new Set(baseNpcs.map((n) => n.id));
-    const mergedNpcs = [...baseNpcs, ...defaultNpcs.filter((n) => !existingIds.has(n.id))];
+    const mergedNpcs = [...baseNpcs, ...defaultNpcs.filter((n) => !existingIds.has(n.id))].map((n) =>
+      n.id === "hasan" && n.x < 7.2 * TILE_SIZE
+        ? { ...n, x: 8.6 * TILE_SIZE, y: 6.9 * TILE_SIZE }
+        : n
+    );
 
     return {
       ...initial,
