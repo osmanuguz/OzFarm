@@ -1376,8 +1376,8 @@ function drawHouseInterior(ctx, state, time) {
     ctx.fillRect(wx + 37, wy - 1, 9, 30);
   });
 
-  // Dekor 1: Püsküllü Anadolu Kilimi (salonun ortasında)
-  if (decor.hali) {
+  // Püsküllü Anadolu Kilimi (salonun ortasında — oyunla hazır)
+  {
     const hx = 12.8 * TILE_SIZE;
     const hy = 9 * TILE_SIZE;
     const hw = 4.4 * TILE_SIZE;
@@ -1537,8 +1537,8 @@ function drawHouseInterior(ctx, state, time) {
   ctx.textAlign = "center";
   ctx.fillText("🍳 MUTFAK", sx + 1.5 * TILE_SIZE, sy + 43);
 
-  // Dekor 2: Taş Şömine (kuzey duvar orta) + sıcak oda ışığı
-  if (decor.somine) {
+  // Taş Şömine (kuzey duvar orta) + sıcak oda ışığı
+  {
     const fx = 13.8 * TILE_SIZE;
     const fy = 5 * TILE_SIZE;
     const fcx = fx + TILE_SIZE;
@@ -1571,8 +1571,8 @@ function drawHouseInterior(ctx, state, time) {
     ctx.fill();
   }
 
-  // Dekor 3: Altın Çerçeveli Vadi Tablosu
-  if (decor.tablo) {
+  // Altın Çerçeveli Vadi Tablosu
+  {
     const px = 10.4 * TILE_SIZE;
     const py = 5 * TILE_SIZE + 7;
     ctx.fillStyle = "#c99634";
@@ -1587,8 +1587,8 @@ function drawHouseInterior(ctx, state, time) {
     ctx.fill();
   }
 
-  // Dekor 4: Terakota Salon Saksısı (sağ alt köşe)
-  if (decor.bitki) {
+  // Terakota Salon Saksısı (sağ alt köşe)
+  {
     const px = 18.7 * TILE_SIZE;
     const py = 12.2 * TILE_SIZE;
     ctx.fillStyle = "rgba(0,0,0,0.22)";
@@ -1614,8 +1614,8 @@ function drawHouseInterior(ctx, state, time) {
     ctx.fill();
   }
 
-  // Dekor 5: Kadife Okuma Koltuğu (şömine karşısı)
-  if (decor.koltuk) {
+  // Kadife Okuma Koltuğu (şömine karşısı)
+  {
     const kx = 14 * TILE_SIZE;
     const ky = 7.7 * TILE_SIZE;
     ctx.fillStyle = "rgba(0,0,0,0.22)";
@@ -1634,8 +1634,8 @@ function drawHouseInterior(ctx, state, time) {
     ctx.fill();
   }
 
-  // Dekor 6: Antika Kitaplık (sol duvar: col 10, rows 8.5..10)
-  if (decor.kitaplik) {
+  // Antika Kitaplık (sol duvar: col 10, rows 8.5..10)
+  {
     const lx = 10 * TILE_SIZE + 2;
     const ly = 8.4 * TILE_SIZE;
     ctx.fillStyle = "#6e3f1d";
@@ -1655,8 +1655,8 @@ function drawHouseInterior(ctx, state, time) {
     }
   }
 
-  // Dekor 7: Kupa & Hazine Vitrini (sağ duvar: col 19, rows 8.5..10)
-  if (decor.kupa_rafi) {
+  // Kupa & Hazine Vitrini (sağ duvar: col 19, rows 8.5..10)
+  {
     const vx = 19 * TILE_SIZE + 6;
     const vy = 8.4 * TILE_SIZE;
     ctx.fillStyle = "#754422";
@@ -2468,7 +2468,7 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
       drawHint(11 * TILE_SIZE, 6.2 * TILE_SIZE, "[E] Yatakta Uyu 🌙");
     }
     if (Math.hypot(pCol - 18, pRow - 7) < 2.2) {
-      drawHint(18.5 * TILE_SIZE, 6.2 * TILE_SIZE, "[E] Mutfak & Dekor 🍳");
+      drawHint(18.5 * TILE_SIZE, 6.2 * TILE_SIZE, "[E] Ev Mutfağı 🍳");
     }
   }
 
