@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  ACHIEVEMENTS,
   ANIMAL_PRODUCTS,
   ARTISAN_RECIPES,
   COOKING_RECIPES,
@@ -285,6 +286,34 @@ export default function CollectionModal({ state, onClose, onDonateMuseum }) {
                   <strong style={{ color: "#362214" }}>{val}</strong>
                 </div>
               ))}
+            </div>
+
+            <div style={{ marginTop: "14px", borderTop: "2px solid #c9a473", paddingTop: "10px" }}>
+              <div style={{ fontWeight: 800, fontSize: "13.5px", marginBottom: "8px", color: "#4d2c19" }}>
+                🏅 Başarım Madalyaları ({ACHIEVEMENTS.filter((a) => a.kontrol(state)).length}/{ACHIEVEMENTS.length})
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "8px" }}>
+                {ACHIEVEMENTS.map((ach) => {
+                  const ok = ach.kontrol(state);
+                  return (
+                    <div
+                      key={ach.id}
+                      style={{
+                        background: ok ? "linear-gradient(90deg, rgba(255,244,196,0.92), rgba(210,245,205,0.88))" : "rgba(255,255,255,0.48)",
+                        border: `2px solid ${ok ? "#c99124" : "#b58958"}`,
+                        borderRadius: "10px",
+                        padding: "8px 10px",
+                        opacity: ok ? 1 : 0.65,
+                      }}
+                    >
+                      <div style={{ fontWeight: 800, fontSize: "13px" }}>
+                        {ok ? ach.emoji : "🔒"} {ach.ad}
+                      </div>
+                      <div style={{ fontSize: "11.5px", color: "#5e3e22" }}>{ach.aciklama}</div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}

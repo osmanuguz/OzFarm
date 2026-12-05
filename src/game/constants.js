@@ -414,7 +414,43 @@ export const ARTISAN_RECIPES = {
     gerekli: { inci: 1, mercan: 1 },
     aciklama: "1× Okyanus İncisi + 1× Kırmızı Mercan ile göz alıcı kolye.",
   },
+  tuy_yastik: {
+    id: "tuy_yastik",
+    ad: "Kuş Tüyü Yastık",
+    emoji: "🛏️",
+    satisFiyat: 480,
+    enerji: 0,
+    xp: 52,
+    gerekli: { tuy: 2 },
+    aciklama: "2× Altın Ördek Tüyü'nden bulut gibi lüks yastık.",
+  },
+  safir_tac: {
+    id: "safir_tac",
+    ad: "Zirve Safir Tacı",
+    emoji: "👑",
+    satisFiyat: 1050,
+    enerji: 0,
+    xp: 95,
+    gerekli: { safir: 1, altin_cevher: 1 },
+    aciklama: "1× Zirve Safiri + 1× Altın Cevheri — vadinin en kıymetli mücevheri!",
+  },
 };
+
+export const ACHIEVEMENTS = [
+  { id: "ach_gold", emoji: "💰", ad: "Altın Tüccar", aciklama: "Toplam 2.000 🪙 kazan", kontrol: (s) => (s.stats?.totalEarned || 0) >= 2000 },
+  {
+    id: "ach_valleys",
+    emoji: "🗺️",
+    ad: "4 Vadi Fatihi",
+    aciklama: "4 vadiyi de keşfet",
+    kontrol: (s) =>
+      ["farm", "forest", "beach", "mountain"].every((z) => (s.visitedZones || []).includes(z)),
+  },
+  { id: "ach_quality", emoji: "🌟", ad: "Altın Hasatçı", aciklama: "5 Altın Kalite ürün çıkar", kontrol: (s) => (s.stats?.goldQuality || 0) >= 5 },
+  { id: "ach_miner", emoji: "⛏️", ad: "Derin Madenci", aciklama: "Madende Kat 5'e in", kontrol: (s) => (s.maxMineFloor || 1) >= 5 },
+  { id: "ach_museum", emoji: "🏛️", ad: "Kültür Hamisi", aciklama: "Müzeye 5 eser bağışla", kontrol: (s) => (s.museumDonations || []).length >= 5 },
+  { id: "ach_legend", emoji: "👑", ad: "Vadi Efsanesi", aciklama: "Seviye 6'ya ulaş", kontrol: (s) => (s.level || 1) >= 6 },
+];
 
 export const ANIMAL_TYPES = {
   tavuk: {

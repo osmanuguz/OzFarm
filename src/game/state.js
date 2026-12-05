@@ -121,6 +121,8 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       zumrut_yuzuk: 0,
       truf_corba: 0,
       inci_kolye: 0,
+      tuy_yastik: 0,
+      safir_tac: 0,
       tas: 0,
       bakir: 0,
       kuvars: 0,
