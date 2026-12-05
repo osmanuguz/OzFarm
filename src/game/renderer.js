@@ -9,6 +9,7 @@ import {
   ZONES,
   getParcelAt,
   isFestivalDay,
+  isMerchantDay,
 } from "./constants";
 import { NPC_DEFS } from "./npcs";
 import { getTextureAtlas } from "./textures";
@@ -1820,6 +1821,63 @@ function drawScarecrow(ctx, x, y) {
   ctx.fill();
 }
 
+function drawMerchantCart(ctx, time) {
+  const x = 18 * TILE_SIZE;
+  const y = 10 * TILE_SIZE;
+  const w = 2.4 * TILE_SIZE;
+  const h = 1.6 * TILE_SIZE;
+
+  // Gölge
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, y + h - 2, w * 0.48, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ahşap araba gövdesi
+  ctx.fillStyle = "#7a4424";
+  ctx.beginPath();
+  ctx.roundRect(x + 6, y + 26, w - 12, 32, 5);
+  ctx.fill();
+  ctx.strokeStyle = "#45220e";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Mor-altın süslü kumaş tente
+  ctx.fillStyle = "#6c3483";
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + 28, w * 0.44, Math.PI, 0);
+  ctx.fill();
+  ctx.strokeStyle = "#f4d03f";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Tekerlekler
+  [x + 24, x + w - 24].forEach((wx) => {
+    ctx.fillStyle = "#3d2210";
+    ctx.beginPath();
+    ctx.arc(wx, y + 60, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#c98f55";
+    ctx.beginPath();
+    ctx.arc(wx, y + 60, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Parlayan tüccar feneri
+  const glow = 0.75 + Math.sin(time * 6) * 0.25;
+  ctx.fillStyle = `rgba(255, 224, 90, ${glow})`;
+  ctx.beginPath();
+  ctx.arc(x + w - 10, y + 32, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#3a164d";
+  ctx.fillRect(x + 12, y + 34, w - 24, 16);
+  ctx.fillStyle = "#ffe680";
+  ctx.font = "bold 9.5px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🐪 GEZGİN TÜCCAR", x + w / 2, y + 45);
+}
+
 function drawShippingBin(ctx) {
   const x = 8 * TILE_SIZE;
   const y = 5 * TILE_SIZE;
@@ -2350,6 +2408,9 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     drawShop(ctx);
     drawMineEntrance(ctx, time, isNight);
     drawShippingBin(ctx);
+    if (isMerchantDay(state.day)) {
+      drawMerchantCart(ctx, time);
+    }
     drawValleyGate(ctx, 0, 9 * TILE_SIZE, TILE_SIZE, 2 * TILE_SIZE, "🌲 ZÜMRÜT ORMANI", time);
     drawValleyGate(ctx, 13 * TILE_SIZE, 19 * TILE_SIZE, 2 * TILE_SIZE, TILE_SIZE, "🏖️ KUMSAL VADİSİ", time);
     drawValleyGate(ctx, 11 * TILE_SIZE, 0, 2 * TILE_SIZE, TILE_SIZE, "⛰️ KARLI ZİRVE", time);
@@ -2474,6 +2535,9 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     }
     if (Math.hypot(pCol - 21.5, pRow - 15) < 2.1) {
       drawHint(22 * TILE_SIZE, 14.4 * TILE_SIZE, "[E] Balık Tut 🎣");
+    }
+    if (isMerchantDay(state.day) && Math.hypot(pCol - 19, pRow - 10.8) < 2.4) {
+      drawHint(19.2 * TILE_SIZE, 9.7 * TILE_SIZE, "[E] Gezgin Tüccar 🐪");
     }
   } else if (zoneId === "forest") {
     if (Math.hypot(pCol - 7.5, pRow - 6.5) < 2.3) {

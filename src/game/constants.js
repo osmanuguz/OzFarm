@@ -471,6 +471,41 @@ export function isFestivalDay(day) {
   return day > 0 && day % 7 === 0;
 }
 
+export function isMerchantDay(day) {
+  return day === 1 || (day > 0 && day % 5 === 0);
+}
+
+export const MERCHANT_DEALS = [
+  {
+    id: "indirim_fiskiye",
+    ad: "İndirimli Otomatik Fıskiye",
+    emoji: "💦",
+    fiyat: 95,
+    aciklama: "Normalde 140 🪙 — sadece bugün Gezgin Tüccar'da 95 🪙!",
+  },
+  {
+    id: "indirim_elma",
+    ad: "İndirimli Elma Fidanı",
+    emoji: "🍎",
+    fiyat: 185,
+    aciklama: "Normalde 260 🪙 — hızlı meyve bahçesi kurmak için fırsat!",
+  },
+  {
+    id: "enerji_iksiri",
+    ad: "Vadi Enerji İksiri",
+    emoji: "🧪",
+    fiyat: 110,
+    aciklama: "İçtiğin anda enerjini %100 doldurur ve +20 XP kazandırır!",
+  },
+  {
+    id: "gizemli_sandik",
+    ad: "Gizemli Hazine Sandığı",
+    emoji: "🎁",
+    fiyat: 210,
+    aciklama: "İçinden rastgele nadir bir hazine çıkar (Zümrüt, Safir, İnci veya Altın Kavun)!",
+  },
+];
+
 // Seviyeye göre maksimum çapalanabilir toprak hakkı:
 // Lv 1 = 5, Lv 2 = 8 (+3), Lv 3 = 14 (+6), Lv 4 = 23 (+9), Lv 5 = 35 (+12)...
 export function getMaxSoilForLevel(level) {

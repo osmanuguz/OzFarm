@@ -14,6 +14,7 @@ import {
   LANTERN_PRICE,
   MAP_COLS,
   MAP_ROWS,
+  MERCHANT_DEALS,
   MINERALS,
   QUESTS,
   SCARECROW_PRICE,
@@ -26,6 +27,7 @@ import {
   getParcelAt,
   getXpNeededForLevel,
   isFestivalDay,
+  isMerchantDay,
   isTileSolid,
 } from "./game/constants";
 import { renderWorld } from "./game/renderer";
@@ -55,6 +57,7 @@ import MineModal from "./components/MineModal";
 import KitchenModal from "./components/KitchenModal";
 import FestivalModal from "./components/FestivalModal";
 import SaveTransferModal from "./components/SaveTransferModal";
+import MerchantModal from "./components/MerchantModal";
 import StartScreen from "./components/StartScreen";
 import { NPC_DEFS } from "./game/npcs";
 
@@ -184,6 +187,7 @@ export default function App() {
   const [kitchenOpen, setKitchenOpen] = useState(false);
   const [festivalOpen, setFestivalOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [merchantOpen, setMerchantOpen] = useState(false);
   const [daySummary, setDaySummary] = useState(null);
   const [activeNpcId, setActiveNpcId] = useState(null);
   const [npcJustFulfilled, setNpcJustFulfilled] = useState(false);
@@ -202,6 +206,7 @@ export default function App() {
       kitchenOpen ||
       festivalOpen ||
       saveModalOpen ||
+      merchantOpen ||
       daySummary ||
       activeNpcId
   );
@@ -356,6 +361,12 @@ export default function App() {
       // -1. Ev kapısına bakıyorsa veya tıkladıysa NPC/köpekten önce doğrudan eve gir!
       if (zoneId === "farm" && targetTileEarly?.type === "house_door") {
         travelToZone("house", 14.5, 12.8, "up");
+        return;
+      }
+
+      // -0.5. Gezgin Tüccar Arabası yakınsa tüccar dükkanını aç
+      if (zoneId === "farm" && isMerchantDay(st.day) && Math.hypot(pCol - 19, pRow - 10.8) < 2.5) {
+        setMerchantOpen(true);
         return;
       }
 
@@ -1050,6 +1061,7 @@ export default function App() {
           setKitchenOpen(false);
           setFestivalOpen(false);
           setSaveModalOpen(false);
+          setMerchantOpen(false);
           setActiveNpcId(null);
         }
         return;
@@ -1803,6 +1815,41 @@ export default function App() {
     });
   }
 
+  function handleBuyMerchantDeal(dealId) {
+    const deal = MERCHANT_DEALS.find((d) => d.id === dealId);
+    if (!deal) return;
+    setGameState((prev) => {
+      if (prev.gold < deal.fiyat) return prev;
+      sfx.quest();
+      const draft = { ...prev, gold: prev.gold - deal.fiyat };
+      if (dealId === "indirim_fiskiye") {
+        draft.sprinklers = (prev.sprinklers || 0) + 1;
+        showToast("💦 İndirimli Fıskiye çantana eklendi!");
+      } else if (dealId === "indirim_elma") {
+        draft.saplings = { ...(prev.saplings || {}), elma_agaci: (prev.saplings?.elma_agaci || 0) + 1 };
+        showToast("🍎 İndirimli Elma Fidanı çantana eklendi!");
+      } else if (dealId === "enerji_iksiri") {
+        draft.energy = prev.maxEnergy;
+        grantXp(draft, 20, prev.player.x, prev.player.y);
+        showToast("🧪 Enerji İksiri içildi! Enerjin %100 doldu (+20 XP)!");
+      } else if (dealId === "gizemli_sandik") {
+        const pool = [
+          { id: "zumrut", emoji: "💎", ad: "Vadi Zümrüdü" },
+          { id: "safir", emoji: "💠", ad: "Zirve Safiri" },
+          { id: "inci", emoji: "🦪", ad: "Okyanus İncisi" },
+          { id: "kavun", emoji: "🍈", ad: "Altın Kavun" },
+        ];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        draft.produce = { ...prev.produce, [pick.id]: (prev.produce[pick.id] || 0) + 1 };
+        markDiscovered(draft, pick.id);
+        grantXp(draft, 25, prev.player.x, prev.player.y);
+        showToast(`🎁 Gizemli Sandıktan ${pick.emoji} ${pick.ad} çıktı!`);
+      }
+      saveGameState(draft);
+      return draft;
+    });
+  }
+
   function handleToggleMusic() {
     const playing = toggleMusic();
     setMusicOn(playing);
@@ -1921,6 +1968,26 @@ export default function App() {
             </button>
           )}
         </div>
+
+        {isMerchantDay(gameState.day) && (
+          <button
+            type="button"
+            onClick={() => setMerchantOpen(true)}
+            style={{
+              background: "linear-gradient(90deg, #7d3c98, #a569bd)",
+              color: "#fff8d6",
+              fontWeight: 800,
+              fontSize: "11px",
+              padding: "4px 8px",
+              borderRadius: "8px",
+              textAlign: "center",
+              border: "1.5px solid #f4d03f",
+              cursor: "pointer",
+            }}
+          >
+            🐪 Gezgin Tüccar Vadide! (Tıkla)
+          </button>
+        )}
 
         {festivalToday && (
           <button
@@ -2194,6 +2261,14 @@ export default function App() {
           state={gameState}
           onClose={() => setFestivalOpen(false)}
           onFinishContest={handleFinishFestival}
+        />
+      )}
+
+      {merchantOpen && (
+        <MerchantModal
+          state={gameState}
+          onClose={() => setMerchantOpen(false)}
+          onBuyDeal={handleBuyMerchantDeal}
         />
       )}
 
