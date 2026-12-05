@@ -16,6 +16,7 @@ import {
   MAP_ROWS,
   MERCHANT_DEALS,
   MINERALS,
+  MUSEUM_MILESTONES,
   QUESTS,
   SCARECROW_PRICE,
   SEASONS,
@@ -1815,6 +1816,38 @@ export default function App() {
     });
   }
 
+  function handleDonateMuseum(itemId) {
+    setGameState((prev) => {
+      const donated = prev.museumDonations || [];
+      if (donated.includes(itemId) || (prev.produce[itemId] || 0) <= 0) return prev;
+      const nextDonated = [...donated, itemId];
+      const nextClaimed = [...(prev.museumClaimed || [])];
+      const draft = {
+        ...prev,
+        produce: { ...prev.produce, [itemId]: prev.produce[itemId] - 1 },
+        museumDonations: nextDonated,
+        museumClaimed: nextClaimed,
+      };
+      sfx.quest();
+      grantXp(draft, 35, prev.player.x, prev.player.y);
+      for (const m of MUSEUM_MILESTONES) {
+        if (nextDonated.length >= m.count && !nextClaimed.includes(m.count)) {
+          nextClaimed.push(m.count);
+          draft.gold += m.gold || 0;
+          if (m.sprinkler) draft.sprinklers = (draft.sprinklers || 0) + m.sprinkler;
+          if (m.beehive) draft.beehives = (draft.beehives || 0) + m.beehive;
+          if (m.sapling) {
+            draft.saplings = { ...(draft.saplings || {}), [m.sapling]: (draft.saplings?.[m.sapling] || 0) + 1 };
+          }
+          if (m.xp) grantXp(draft, m.xp, prev.player.x, prev.player.y);
+          showToast(`🏛️ Müze Ödülü: ${m.baslik} (${m.odulYazi})!`);
+        }
+      }
+      saveGameState(draft);
+      return draft;
+    });
+  }
+
   function handleBuyMerchantDeal(dealId) {
     const deal = MERCHANT_DEALS.find((d) => d.id === dealId);
     if (!deal) return;
@@ -2303,7 +2336,11 @@ export default function App() {
       )}
 
       {collectionOpen && (
-        <CollectionModal state={gameState} onClose={() => setCollectionOpen(false)} />
+        <CollectionModal
+          state={gameState}
+          onClose={() => setCollectionOpen(false)}
+          onDonateMuseum={handleDonateMuseum}
+        />
       )}
 
       {activeNpc && (

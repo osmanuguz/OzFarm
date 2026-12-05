@@ -475,6 +475,25 @@ export function isMerchantDay(day) {
   return day === 1 || (day > 0 && day % 5 === 0);
 }
 
+export const MUSEUM_ITEM_IDS = [
+  "kuvars",
+  "altin_cevher",
+  "zumrut",
+  "safir",
+  "inci",
+  "mercan",
+  "truf",
+  "buz_cicegi",
+  "istakoz",
+  "yayin",
+];
+
+export const MUSEUM_MILESTONES = [
+  { count: 2, baslik: "Genç Koleksiyoner", odulYazi: "+350 🪙 & 1× 💦 Fıskiye", gold: 350, sprinkler: 1 },
+  { count: 5, baslik: "Vadi Arkeoloğu", odulYazi: "+700 🪙, 1× 🍎 Elma Fidanı & 1× 🐝 Kovan", gold: 700, sapling: "elma_agaci", beehive: 1 },
+  { count: 8, baslik: "Efsanevi Müze Ustası", odulYazi: "+1.500 🪙 & +150 XP", gold: 1500, xp: 150 },
+];
+
 export const MERCHANT_DEALS = [
   {
     id: "indirim_fiskiye",

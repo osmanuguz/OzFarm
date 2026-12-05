@@ -139,6 +139,8 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       orman_guvec: 0,
     },
     discovered: [],
+    museumDonations: [],
+    museumClaimed: [],
     sprinklers: 0,
     beehives: 0,
     lanterns: 0,
@@ -302,6 +304,8 @@ export function loadSavedState() {
       maxMineFloor: Math.max(1, Number(parsed.maxMineFloor) || 1),
       pet: parsed.pet ? { ...initial.pet, ...parsed.pet } : initial.pet,
       discovered: Array.isArray(parsed.discovered) ? parsed.discovered : [],
+      museumDonations: Array.isArray(parsed.museumDonations) ? parsed.museumDonations : [],
+      museumClaimed: Array.isArray(parsed.museumClaimed) ? parsed.museumClaimed : [],
       unlockedParcels: Array.isArray(parsed.unlockedParcels) && parsed.unlockedParcels.length > 0
         ? parsed.unlockedParcels
         : ["p_start"],

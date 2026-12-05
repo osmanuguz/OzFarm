@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ANIMAL_PRODUCTS,
   ARTISAN_RECIPES,
@@ -7,17 +8,23 @@ import {
   FORAGE_ITEMS,
   LAND_PARCELS,
   MINERALS,
+  MUSEUM_ITEM_IDS,
+  MUSEUM_MILESTONES,
 } from "../game/constants";
-import { NPC_DEFS } from "../game/npcs";
+import { NPC_DEFS, getItemInfo } from "../game/npcs";
 
-export default function CollectionModal({ state, onClose }) {
+export default function CollectionModal({ state, onClose, onDonateMuseum }) {
+  const [tab, setTab] = useState("koleksiyon");
   const discovered = new Set(state.discovered || []);
+  const donatedSet = new Set(state.museumDonations || []);
+  const claimedSet = new Set(state.museumClaimed || []);
+
   const sections = [
     { baslik: "🌾 Mahsuller", items: Object.values(CROPS) },
     { baslik: "🥚 Hayvansal & Kovan Ürünleri", items: Object.values(ANIMAL_PRODUCTS) },
     { baslik: "🐟 Vadi Balıkları", items: Object.values(FISH_TYPES) },
     { baslik: "⛏️ Maden Cevherleri", items: Object.values(MINERALS) },
-    { baslik: "🍄 Yabani Doğa Ürünleri", items: Object.values(FORAGE_ITEMS) },
+    { baslik: "🍄 Yabani Doğa & Meyveler", items: Object.values(FORAGE_ITEMS) },
     { baslik: "🍞 Zanaat & Atölye Ürünleri", items: Object.values(ARTISAN_RECIPES) },
     { baslik: "🍳 Ev Yemekleri", items: Object.values(COOKING_RECIPES) },
   ];
@@ -32,12 +39,13 @@ export default function CollectionModal({ state, onClose }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="wood-panel modal-box" onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: "20px" }}>📖 Vadi Koleksiyon Defteri</h2>
+            <h2 style={{ margin: 0, fontSize: "20px" }}>📖 Koleksiyon & 🏛️ Vadi Müzesi</h2>
             <div style={{ fontSize: "12.5px", color: "#6b4423", marginTop: "2px" }}>
-              Keşfedilen: <strong>{foundCount} / {totalItems} (%{percent})</strong> • Açılan Arazi:{" "}
-              <strong>{state.unlockedParcels.length}/{LAND_PARCELS.length}</strong>
+              Keşfedilen: <strong>{foundCount}/{totalItems} (%{percent})</strong> • Müze Bağışı:{" "}
+              <strong>{donatedSet.size}/{MUSEUM_ITEM_IDS.length}</strong> • Kupalar:{" "}
+              <strong>🏆 {state.trophies || 0}</strong>
             </div>
           </div>
           <button type="button" onClick={onClose} className="farm-btn">
@@ -45,80 +53,175 @@ export default function CollectionModal({ state, onClose }) {
           </button>
         </div>
 
-        <div className="bar-wrap" style={{ height: "13px", marginBottom: "16px" }}>
-          <div
-            className="bar-fill"
-            style={{
-              width: `${percent}%`,
-              background: "linear-gradient(90deg, #f2b705, #5ec25a)",
-            }}
-          />
+        <div style={{ display: "flex", gap: "6px", marginBottom: "12px" }}>
+          <button
+            type="button"
+            onClick={() => setTab("koleksiyon")}
+            className={`farm-btn ${tab === "koleksiyon" ? "farm-btn-primary" : ""}`}
+          >
+            📖 Koleksiyon & Komşular
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("muze")}
+            className={`farm-btn ${tab === "muze" ? "farm-btn-primary" : ""}`}
+          >
+            🏛️ Vadi Müzesi ({donatedSet.size}/{MUSEUM_ITEM_IDS.length})
+          </button>
         </div>
 
-        {sections.map((sec) => (
-          <div key={sec.baslik} style={{ marginBottom: "14px" }}>
-            <div style={{ fontWeight: 800, fontSize: "14px", marginBottom: "6px" }}>{sec.baslik}</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(122px, 1fr))", gap: "8px" }}>
-              {sec.items.map((item) => {
-                const found = discovered.has(item.id);
+        {tab === "koleksiyon" && (
+          <>
+            {sections.map((sec) => (
+              <div key={sec.baslik} style={{ marginBottom: "12px" }}>
+                <div style={{ fontWeight: 800, fontSize: "13.5px", marginBottom: "6px", color: "#4d2c19" }}>
+                  {sec.baslik}
+                </div>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                  {sec.items.map((item) => {
+                    const ok = discovered.has(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: "5px 9px",
+                          borderRadius: "8px",
+                          border: `1.5px solid ${ok ? "#3a8f3d" : "#b58958"}`,
+                          background: ok ? "rgba(210, 245, 205, 0.8)" : "rgba(255, 255, 255, 0.45)",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          opacity: ok ? 1 : 0.6,
+                        }}
+                      >
+                        {ok ? `${item.emoji} ${item.ad}` : "❓ ???"}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            <div style={{ marginTop: "14px", borderTop: "2px solid #c9a473", paddingTop: "10px" }}>
+              <div style={{ fontWeight: 800, fontSize: "13.5px", marginBottom: "8px", color: "#4d2c19" }}>
+                ❤️ Komşu Arkadaşlıkları • Açılan Arazi: {state.unlockedParcels.length}/{LAND_PARCELS.length}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "8px" }}>
+                {(state.npcs || []).map((npc) => {
+                  const def = NPC_DEFS.find((d) => d.id === npc.id);
+                  if (!def) return null;
+                  const h = Math.min(5, npc.friendship || 0);
+                  return (
+                    <div
+                      key={npc.id}
+                      style={{
+                        background: "rgba(255,255,255,0.65)",
+                        border: "1.5px solid #b58958",
+                        borderRadius: "10px",
+                        padding: "8px 10px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <span style={{ fontWeight: 800, fontSize: "13px" }}>
+                        {def.emoji} {def.ad}
+                      </span>
+                      <span style={{ fontSize: "12px", letterSpacing: "1px" }}>
+                        {"❤️".repeat(h)}
+                        {"🤍".repeat(5 - h)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+
+        {tab === "muze" && (
+          <div>
+            <div
+              style={{
+                background: "rgba(255, 248, 214, 0.85)",
+                border: "2px solid #c99738",
+                borderRadius: "10px",
+                padding: "9px 12px",
+                fontSize: "12.5px",
+                marginBottom: "12px",
+              }}
+            >
+              🏛️ Nadir maden, deniz ve orman eserlerini müzeye bağışla — her bağış <strong>+35 XP</strong> verir ve kilometretaşı ödüllerini otomatik açar!
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "12px" }}>
+              {MUSEUM_MILESTONES.map((m) => {
+                const done = claimedSet.has(m.count);
                 return (
                   <div
-                    key={item.id}
+                    key={m.count}
                     style={{
-                      background: found ? "rgba(255,255,255,0.78)" : "rgba(70,50,30,0.12)",
-                      border: `2px solid ${found ? "#78a65a" : "#b59d7c"}`,
-                      borderRadius: "10px",
-                      padding: "8px",
-                      textAlign: "center",
-                      opacity: found ? 1 : 0.65,
+                      background: done ? "rgba(206,242,200,0.75)" : "rgba(255,255,255,0.62)",
+                      border: `1.5px solid ${done ? "#3a8f3d" : "#b58958"}`,
+                      borderRadius: "8px",
+                      padding: "7px 10px",
+                      fontSize: "12px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
                     }}
                   >
-                    <div style={{ fontSize: "22px" }}>{found ? item.emoji : "❓"}</div>
-                    <div style={{ fontSize: "11.5px", fontWeight: 800, marginTop: "2px" }}>
-                      {found ? item.ad : "Keşfedilmedi"}
-                    </div>
-                    {found && (
-                      <div style={{ fontSize: "11px", color: "#7a4d12", fontWeight: 700 }}>
-                        {item.satisFiyat} 🪙
+                    <span>
+                      {done ? "✅" : "🎯"} <strong>{m.count} Bağış — {m.baslik}</strong>
+                    </span>
+                    <span style={{ fontWeight: 700, color: "#6b4423" }}>{m.odulYazi}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "8px" }}>
+              {MUSEUM_ITEM_IDS.map((id) => {
+                const info = getItemInfo(id);
+                if (!info) return null;
+                const donated = donatedSet.has(id);
+                const have = state.produce[id] || 0;
+                return (
+                  <div
+                    key={id}
+                    style={{
+                      background: donated ? "rgba(206,242,200,0.75)" : "rgba(255,255,255,0.68)",
+                      border: `2px solid ${donated ? "#3a8f3d" : "#b58958"}`,
+                      borderRadius: "10px",
+                      padding: "9px 10px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: "13px" }}>
+                        {info.emoji} {info.ad}
                       </div>
-                    )}
+                      <div style={{ fontSize: "11px", color: "#5e3e22" }}>
+                        {donated ? "Müzede Sergileniyor" : `Çantanda: ${have}`}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={donated || have <= 0}
+                      onClick={() => onDonateMuseum(id)}
+                      className={`farm-btn ${donated ? "" : "farm-btn-gold"}`}
+                      style={{ padding: "5px 9px", fontSize: "11.5px" }}
+                    >
+                      {donated ? "✅" : "Bağışla"}
+                    </button>
                   </div>
                 );
               })}
             </div>
           </div>
-        ))}
-
-        {/* Komşu Arkadaşlık Özeti */}
-        <div style={{ marginTop: "10px" }}>
-          <div style={{ fontWeight: 800, fontSize: "14px", marginBottom: "6px" }}>❤️ Komşu Arkadaşlıkları</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(135px, 1fr))", gap: "8px" }}>
-            {(state.npcs || []).map((npc) => {
-              const def = NPC_DEFS.find((d) => d.id === npc.id);
-              const hearts = Math.min(5, Math.max(0, npc.friendship || 0));
-              return (
-                <div
-                  key={npc.id}
-                  style={{
-                    background: "rgba(255,255,255,0.7)",
-                    border: "2px solid #b58958",
-                    borderRadius: "10px",
-                    padding: "8px",
-                    textAlign: "center",
-                    fontSize: "12px",
-                  }}
-                >
-                  <div style={{ fontSize: "22px" }}>{def?.emoji}</div>
-                  <div style={{ fontWeight: 800 }}>{def?.ad}</div>
-                  <div style={{ fontSize: "11px", marginTop: "2px" }}>
-                    {"❤️".repeat(hearts)}
-                    {"🤍".repeat(5 - hearts)}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
