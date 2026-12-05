@@ -2595,6 +2595,32 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     for (const animal of state.animals) {
       drawAnimal(ctx, animal, time);
     }
+    // Mini Çiftlik Yardımcısı Robotu (alındıysa tarla kenarında süzülür)
+    if (state.upgrades?.yardimci) {
+      const rx = 3.5 * TILE_SIZE + Math.cos(time * 0.9) * 14;
+      const ry = 8.4 * TILE_SIZE + Math.sin(time * 2.2) * 4;
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(rx, ry + 14, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#4d9de0";
+      ctx.beginPath();
+      ctx.roundRect(rx - 10, ry - 8, 20, 16, 5);
+      ctx.fill();
+      ctx.fillStyle = "#ffe066";
+      ctx.fillRect(rx - 6, ry - 4, 4, 4);
+      ctx.fillRect(rx + 2, ry - 4, 4, 4);
+      ctx.strokeStyle = "#2b4d6e";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry - 8);
+      ctx.lineTo(rx, ry - 14);
+      ctx.stroke();
+      ctx.fillStyle = "#5ec25a";
+      ctx.beginPath();
+      ctx.arc(rx, ry - 15, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // 5b. Aktif vadideki köylüler & komşular

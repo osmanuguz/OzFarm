@@ -165,6 +165,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       sulama2: false,
       enerji2: false,
       at: false,
+      yardimci: false,
     },
     skills: {
       toprak_ustasi: false,
@@ -625,6 +626,52 @@ export function advanceDay(prev) {
       ? { ...prev.player, x: 5.5 * TILE_SIZE, y: 6.5 * TILE_SIZE, dir: "down" }
       : prev.player;
 
+  // Mini Çiftlik Yardımcısı aktifse olgunlaşmış mahsulleri, balı, meyveleri ve hayvan ürünlerini otomatik topla!
+  let autoCollected = 0;
+  const nextProduceAuto = { ...prev.produce };
+  let nextHarvestedStat = prev.stats.harvested || 0;
+  if (prev.upgrades?.yardimci) {
+    const collectGrid = (grid) => {
+      for (let r = 0; r < MAP_ROWS; r++) {
+        for (let c = 0; c < MAP_COLS; c++) {
+          const cell = grid[r][c];
+          if (cell.crop) {
+            const def = CROPS[cell.crop.id];
+            if (def && cell.crop.age >= def.gun) {
+              nextProduceAuto[def.id] = (nextProduceAuto[def.id] || 0) + 1;
+              cell.crop = null;
+              autoCollected += 1;
+              nextHarvestedStat += 1;
+            }
+          }
+          if (cell.beehive && cell.hasHoney) {
+            nextProduceAuto.bal = (nextProduceAuto.bal || 0) + 1;
+            cell.hasHoney = false;
+            autoCollected += 1;
+          }
+          if (cell.fruitTree && cell.fruitTree.hasFruit) {
+            const fId = cell.fruitTree.id === "kiraz_agaci" ? "kiraz" : "elma";
+            nextProduceAuto[fId] = (nextProduceAuto[fId] || 0) + 1;
+            cell.fruitTree.hasFruit = false;
+            autoCollected += 1;
+          }
+        }
+      }
+    };
+    collectGrid(nextTiles);
+    collectGrid(nextGreenhouseTiles);
+    for (const a of nextAnimals) {
+      if (a.hasProduct) {
+        const uId = ANIMAL_TYPES[a.type]?.urun;
+        if (uId) {
+          nextProduceAuto[uId] = (nextProduceAuto[uId] || 0) + 1;
+          a.hasProduct = false;
+          autoCollected += 1;
+        }
+      }
+    }
+  }
+
   const nextState = {
     ...prev,
     day: nextDay,
@@ -643,6 +690,7 @@ export function advanceDay(prev) {
     maxEnergy,
     maxWater,
     bonusCropId: nextBonusCropId,
+    produce: nextProduceAuto,
     tiles: nextTiles,
     forestTiles: nextForestTiles,
     beachTiles: nextBeachTiles,
@@ -654,6 +702,7 @@ export function advanceDay(prev) {
     shippingBin: {},
     stats: {
       ...prev.stats,
+      harvested: nextHarvestedStat,
       totalEarned: prev.stats.totalEarned + binEarned,
     },
   };
@@ -686,6 +735,7 @@ export function advanceDay(prev) {
     sprinklerWatered,
     animalProductsReady,
     honeyReady,
+    autoCollected,
     isFestival: isFestivalDay(nextDay),
     activeRequestsCount,
     bonusCrop: CROPS[nextBonusCropId],

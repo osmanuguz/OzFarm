@@ -471,6 +471,13 @@ export const UPGRADES = {
     fiyat: 750,
     aciklama: "Tek tuşla [H] binip tüm vadiler arasında neredeyse 2 kat hızlı gez!",
   },
+  yardimci: {
+    id: "yardimci",
+    ad: "Mini Çiftlik Yardımcısı",
+    emoji: "🤖",
+    fiyat: 1200,
+    aciklama: "Her sabah olgunlaşmış mahsulleri, meyveleri, balı ve hayvan ürünlerini otomatik toplayıp çantana koyar!",
+  },
 };
 
 export const SPRINKLER_PRICE = 140;
