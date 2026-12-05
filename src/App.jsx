@@ -1703,6 +1703,18 @@ export default function App() {
     });
   }
 
+  function handleProposePartner(npcId) {
+    const def = NPC_DEFS.find((d) => d.id === npcId);
+    setGameState((prev) => {
+      if (prev.partnerId || prev.gold < 500) return prev;
+      sfx.quest();
+      const next = { ...prev, gold: prev.gold - 500, partnerId: npcId };
+      saveGameState(next);
+      showToast(`💍 Tebrikler! ${def?.ad || "Komşun"} artık senin Çiftlik Ortağın! Evine taşındı!`);
+      return next;
+    });
+  }
+
   function handleGiveNpcGift(npcId, itemId) {
     setGameState((prev) => {
       const have = prev.produce[itemId] || 0;
@@ -2512,6 +2524,7 @@ export default function App() {
           }}
           onFulfillRequest={handleFulfillNpcRequest}
           onGiveGift={handleGiveNpcGift}
+          onProposePartner={handleProposePartner}
         />
       )}
 

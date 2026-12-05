@@ -2623,7 +2623,18 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     }
   }
 
-  // 5b. Aktif vadideki köylüler & komşular
+  // 5b. Aktif vadideki köylüler & komşular (veya evin içinde Çiftlik Ortağı!)
+  if (zoneId === "house" && state.partnerId) {
+    const partnerNpc = (state.npcs || []).find((n) => n.id === state.partnerId);
+    if (partnerNpc) {
+      drawNpc(
+        ctx,
+        { ...partnerNpc, x: 15.2 * TILE_SIZE, y: 10.2 * TILE_SIZE, vx: 0, vy: 0, request: null },
+        time,
+        false
+      );
+    }
+  }
   for (const npc of state.npcs || []) {
     const def = NPC_DEFS.find((d) => d.id === npc.id);
     if (!def || (def.zone || "farm") !== zoneId) continue;

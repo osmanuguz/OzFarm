@@ -51,6 +51,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     hotspringUsedToday: false,
     festivalDoneToday: false,
     trophies: 0,
+    partnerId: null,
     gold: 160,
     level: 1,
     xp: 0,
@@ -306,6 +307,7 @@ export function loadSavedState() {
       hotspringUsedToday: Boolean(parsed.hotspringUsedToday),
       festivalDoneToday: Boolean(parsed.festivalDoneToday),
       trophies: Math.max(0, Number(parsed.trophies) || 0),
+      partnerId: parsed.partnerId || null,
       houseDecor: { ...initial.houseDecor, ...(parsed.houseDecor || {}) },
       currentZone: parsed.currentZone || "farm",
       visitedZones: Array.isArray(parsed.visitedZones) && parsed.visitedZones.length > 0
@@ -667,6 +669,20 @@ export function advanceDay(prev) {
           nextProduceAuto[uId] = (nextProduceAuto[uId] || 0) + 1;
           a.hasProduct = false;
           autoCollected += 1;
+        }
+      }
+    }
+  }
+
+  // Çiftlik Ortağı varsa her sabah kahvaltı hazırlar ve %45 ihtimalle tarlaları otomatik sular!
+  let partnerHelped = false;
+  if (prev.partnerId) {
+    nextProduceAuto.omlet = (nextProduceAuto.omlet || 0) + 1;
+    if (Math.random() < 0.45) {
+      partnerHelped = true;
+      for (let r = 0; r < MAP_ROWS; r++) {
+        for (let c = 0; c < MAP_COLS; c++) {
+          if (nextTiles[r][c].tilled) nextTiles[r][c].watered = true;
         }
       }
     }

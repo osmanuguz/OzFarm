@@ -15,6 +15,7 @@ export default function NpcDialogueModal({
   onClose,
   onFulfillRequest,
   onGiveGift,
+  onProposePartner,
 }) {
   if (!npc) return null;
   const def = NPC_DEFS.find((d) => d.id === npc.id);
@@ -81,6 +82,11 @@ export default function NpcDialogueModal({
               <div style={{ fontSize: "14px", marginTop: "2px", letterSpacing: "2px" }}>
                 {"❤️".repeat(hearts)}
                 {"🤍".repeat(5 - hearts)}
+                {state.partnerId === npc.id && (
+                  <span style={{ marginLeft: "6px", fontSize: "11.5px", letterSpacing: 0, color: "#b82d5e", fontWeight: 800 }}>
+                    💍 Çiftlik Ortağın
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -145,6 +151,36 @@ export default function NpcDialogueModal({
                 🎁 Teslim Et
               </button>
             </div>
+          </div>
+        )}
+
+        {/* 5 Kalpte Çiftlik Ortağı Teklifi */}
+        {hearts >= 5 && !state.partnerId && onProposePartner && (
+          <div
+            style={{
+              background: "linear-gradient(90deg, rgba(255,224,238,0.92), rgba(255,244,204,0.92))",
+              border: "2.5px solid #d45d8c",
+              borderRadius: "12px",
+              padding: "11px 14px",
+              marginBottom: "12px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "10px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ fontSize: "12.5px", fontWeight: 700, color: "#6b1f3d" }}>
+              💍 5 kalbe ulaştın! {def.ad} evine taşınıp her sabah kahvaltı hazırlasın ve tarlalarına yardım etsin!
+            </div>
+            <button
+              type="button"
+              disabled={state.gold < 500}
+              onClick={() => onProposePartner(npc.id)}
+              className="farm-btn farm-btn-gold"
+            >
+              💍 Vadi Yüzüğü Ver (500 🪙)
+            </button>
           </div>
         )}
 
