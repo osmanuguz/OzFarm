@@ -575,6 +575,24 @@ export default function App() {
         setKitchenOpen(true);
         return;
       }
+      if (tile.type === "tv") {
+        sfx.coin();
+        const tw = st.tomorrowWeather || "gunesli";
+        const wText =
+          tw === "yagmurlu"
+            ? "🌧️ Yarın YAĞMURLU olacak (tarlalar otomatik sulanacak!)"
+            : tw === "bulutlu"
+              ? "⛅ Yarın BULUTLU ve serin olacak (sabah gökkuşağı çıkabilir!)"
+              : "☀️ Yarın GÜNEŞLİ ve pırıl pırıl bir gün olacak!";
+        const luckText =
+          st.dailyLuck === "bereketli"
+            ? "🍀 Bugün çok bereketli bir gün!"
+            : st.dailyLuck === "sansli"
+              ? "✨ Bugün şansın yüksek!"
+              : "🌿 Bugün dengeli bir gün.";
+        showToast(`📺 Vadi TV: ${wText} ${luckText}`);
+        return;
+      }
 
       // 1a2. Zümrüt Ormanı Dilek Çeşmesi
       if (tile.type === "fountain") {

@@ -43,6 +43,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     seasonIndex: 0,
     minutes: 360, // 06:00
     weather: "gunesli", // gunesli | bulutlu | yagmurlu
+    tomorrowWeather: "bulutlu",
     dailyLuck: "normal", // normal | sansli | bereketli
     currentZone: "farm", // farm | forest | beach
     visitedZones: ["farm"],
@@ -414,9 +415,13 @@ export function advanceDay(prev) {
   const nextDay = prev.day + 1;
   const nextSeasonIndex = Math.floor((nextDay - 1) / 7) % SEASONS.length;
 
-  // Hava durumu olasılığı (%28 yağmurlu, %22 bulutlu, %50 güneşli)
-  const roll = Math.random();
-  const nextWeather = roll < 0.28 ? "yagmurlu" : roll < 0.5 ? "bulutlu" : "gunesli";
+  // Hava durumu: önceden tahmin edilen yarının havası bugün olur, yeni yarın havası belirlenir
+  const rollWeather = () => {
+    const r = Math.random();
+    return r < 0.28 ? "yagmurlu" : r < 0.52 ? "bulutlu" : "gunesli";
+  };
+  const nextWeather = prev.tomorrowWeather || rollWeather();
+  const nextTomorrowWeather = rollWeather();
   const luckRoll = Math.random();
   const nextLuck = luckRoll < 0.22 ? "bereketli" : luckRoll < 0.55 ? "sansli" : "normal";
 
@@ -709,6 +714,7 @@ export function advanceDay(prev) {
     seasonIndex: nextSeasonIndex,
     minutes: 360, // 06:00
     weather: nextWeather,
+    tomorrowWeather: nextTomorrowWeather,
     dailyLuck: nextLuck,
     currentZone: "farm",
     wishedToday: false,

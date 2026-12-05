@@ -1656,6 +1656,26 @@ function drawHouseInterior(ctx, state, time) {
     }
   }
 
+  // Retro Vadi TV (col 13, row 6 — Hava Durumu & Şans Bülteni)
+  {
+    const tvx = 13 * TILE_SIZE + 4;
+    const tvy = 6 * TILE_SIZE + 6;
+    ctx.fillStyle = "#5c3417";
+    ctx.fillRect(tvx, tvy + 18, 40, 16);
+    ctx.fillStyle = "#3d3632";
+    ctx.beginPath();
+    ctx.roundRect(tvx + 2, tvy, 36, 24, 4);
+    ctx.fill();
+    // Parlayan TV ekranı
+    const flicker = 0.85 + Math.sin(time * 8) * 0.15;
+    ctx.fillStyle = `rgba(115, 210, 245, ${flicker})`;
+    ctx.fillRect(tvx + 6, tvy + 4, 24, 16);
+    ctx.fillStyle = "#ffe066";
+    ctx.beginPath();
+    ctx.arc(tvx + 33, tvy + 9, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Kupa & Hazine Vitrini (sağ duvar: col 19, rows 8.5..10)
   {
     const vx = 19 * TILE_SIZE + 6;
@@ -2765,6 +2785,9 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     }
     if (Math.hypot(pCol - 18, pRow - 7) < 2.2) {
       drawHint(18.5 * TILE_SIZE, 6.2 * TILE_SIZE, "[E] Ev Mutfağı 🍳");
+    }
+    if (Math.hypot(pCol - 13, pRow - 7) < 1.9) {
+      drawHint(13.5 * TILE_SIZE, 5.9 * TILE_SIZE, "[E] Vadi TV 📺");
     }
   }
 

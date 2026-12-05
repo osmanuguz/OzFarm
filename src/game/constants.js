@@ -1256,6 +1256,10 @@ export function createHouseTiles() {
       if (r === 6 && c >= 17 && c <= 19) {
         type = "stove";
       }
+      // Retro Vadi TV (hava durumu & şans tahmini: col 13, row 6)
+      if (r === 6 && c === 13) {
+        type = "tv";
+      }
       row.push({
         type,
         decor: null,
@@ -1329,6 +1333,7 @@ export function isTileSolid(tile) {
     tile.type === "wall" ||
     tile.type === "bed" ||
     tile.type === "stove" ||
+    tile.type === "tv" ||
     tile.type === "bin" ||
     tile.type === "fence"
   );
