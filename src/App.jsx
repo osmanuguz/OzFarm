@@ -54,6 +54,7 @@ import CollectionModal from "./components/CollectionModal";
 import MineModal from "./components/MineModal";
 import KitchenModal from "./components/KitchenModal";
 import FestivalModal from "./components/FestivalModal";
+import SaveTransferModal from "./components/SaveTransferModal";
 import StartScreen from "./components/StartScreen";
 import { NPC_DEFS } from "./game/npcs";
 
@@ -169,6 +170,7 @@ export default function App() {
   const canvasRef = useRef(null);
   const cameraRef = useRef({ camX: 0, camY: 0 });
   const keysRef = useRef({});
+  const walkTargetRef = useRef(null);
   const particlesRef = useRef([]);
 
   const [showStartScreen, setShowStartScreen] = useState(true);
@@ -181,6 +183,7 @@ export default function App() {
   const [mineOpen, setMineOpen] = useState(false);
   const [kitchenOpen, setKitchenOpen] = useState(false);
   const [festivalOpen, setFestivalOpen] = useState(false);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [daySummary, setDaySummary] = useState(null);
   const [activeNpcId, setActiveNpcId] = useState(null);
   const [npcJustFulfilled, setNpcJustFulfilled] = useState(false);
@@ -198,6 +201,7 @@ export default function App() {
       mineOpen ||
       kitchenOpen ||
       festivalOpen ||
+      saveModalOpen ||
       daySummary ||
       activeNpcId
   );
@@ -298,6 +302,7 @@ export default function App() {
       const now = performance.now();
       if (now - gateCooldownRef.current < 450) return;
       gateCooldownRef.current = now;
+      walkTargetRef.current = null;
 
       const st = stateRef.current;
       const zInfo = ZONES[targetZone] || ZONES.farm;
@@ -1032,6 +1037,7 @@ export default function App() {
           setMineOpen(false);
           setKitchenOpen(false);
           setFestivalOpen(false);
+          setSaveModalOpen(false);
           setActiveNpcId(null);
         }
         return;
@@ -1101,6 +1107,21 @@ export default function App() {
           if (keysRef.current["s"] || keysRef.current["arrowdown"]) dy += 1;
           if (keysRef.current["a"] || keysRef.current["arrowleft"]) dx -= 1;
           if (keysRef.current["d"] || keysRef.current["arrowright"]) dx += 1;
+
+          // Klavye/D-pad basıldıysa dokunarak yürümeyi iptal et; basılmadıysa hedefe yürü
+          if (dx !== 0 || dy !== 0) {
+            walkTargetRef.current = null;
+          } else if (walkTargetRef.current) {
+            const tx = walkTargetRef.current.x - st.player.x;
+            const ty = walkTargetRef.current.y - st.player.y;
+            const dTarget = Math.hypot(tx, ty);
+            if (dTarget < 10) {
+              walkTargetRef.current = null;
+            } else {
+              dx = tx / dTarget;
+              dy = ty / dTarget;
+            }
+          }
 
           if (dx !== 0 || dy !== 0) {
             const len = Math.hypot(dx, dy);
@@ -1308,9 +1329,11 @@ export default function App() {
     const pRow = Math.floor(stateRef.current.player.y / TILE_SIZE);
 
     if (Math.hypot(c - pCol, r - pRow) <= 2.3) {
+      walkTargetRef.current = null;
       interactAt({ c, r });
     } else {
-      showToast("O kareye ulaşmak için biraz daha yaklaş!");
+      // Tablet & PC konforu: uzak bir yere dokunulursa/tıklanırsa karakter oraya yürür!
+      walkTargetRef.current = { x: wx, y: wy };
     }
   }
 
@@ -1994,6 +2017,9 @@ export default function App() {
           <button type="button" onClick={toggleMute} className="farm-btn" title="Ses Efektleri Aç/Kapat">
             {muted ? "🔇" : "🔊"}
           </button>
+          <button type="button" onClick={() => setSaveModalOpen(true)} className="farm-btn" title="PC ↔ Tablet Kayıt Aktarımı">
+            💾
+          </button>
           <button type="button" onClick={resetGame} className="farm-btn" title="Yeni Çiftlik">
             🔄
           </button>
@@ -2127,6 +2153,17 @@ export default function App() {
           state={gameState}
           onClose={() => setFestivalOpen(false)}
           onFinishContest={handleFinishFestival}
+        />
+      )}
+
+      {saveModalOpen && (
+        <SaveTransferModal
+          state={gameState}
+          onClose={() => setSaveModalOpen(false)}
+          onImported={(migrated) => {
+            setGameState(migrated);
+            showToast("💾 Çiftlik kaydı bu cihaza yüklendi!");
+          }}
         />
       )}
 
