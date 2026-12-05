@@ -520,6 +520,20 @@ export function advanceDay(prev) {
     nextTiles[fr][fc].forage = foragePool[Math.floor(Math.random() * foragePool.length)];
   }
 
+  // Her sabah 2 adet parlayan gizli hazine kazı noktası oluştur (en fazla 3 adet)
+  let treasureCount = 0;
+  for (let r = 1; r < MAP_ROWS - 1; r++) {
+    for (let c = 1; c < MAP_COLS - 1; c++) {
+      if (nextTiles[r][c].treasure) treasureCount += 1;
+    }
+  }
+  const addTreasures = Math.max(0, Math.min(2, 3 - treasureCount));
+  for (let i = 0; i < addTreasures && grassSpots.length > 0; i++) {
+    const idx = Math.floor(Math.random() * grassSpots.length);
+    const [tr, tc] = grassSpots.splice(idx, 1)[0];
+    nextTiles[tr][tc].treasure = true;
+  }
+
   // Sera içi mahsulleri her sabah 2 KAT HIZLI (+2 gün) büyüsün!
   const nextGreenhouseTiles = (prev.greenhouseTiles || createGreenhouseTiles()).map((row) =>
     row.map((cell) => ({ ...cell, crop: cell.crop ? { ...cell.crop } : null }))

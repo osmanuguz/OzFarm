@@ -661,6 +661,47 @@ export default function App() {
         return;
       }
 
+      // 3b2.5. Parlayan gizli hazine kazı noktası (Artifact Spot)
+      if (tile.treasure) {
+        const zoneKey = getZoneTileKey(zoneId);
+        const nextZoneTiles = activeTiles.map((row, rIdx) =>
+          rIdx === target.r
+            ? row.map((cell, cIdx) => (cIdx === target.c ? { ...cell, treasure: false } : cell))
+            : row
+        );
+        const roll = Math.random();
+        const draft = { ...st, [zoneKey]: nextZoneTiles };
+        if (roll < 0.42) {
+          const foundGold = 90 + Math.floor(Math.random() * 75);
+          draft.gold = st.gold + foundGold;
+          draft.stats = { ...st.stats, totalEarned: st.stats.totalEarned + foundGold };
+          addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, `🎁 +${foundGold} 🪙!`, "#ffe042");
+          showToast(`✨ Gizli hazine noktasından ${foundGold} 🪙 altın kesesi çıkardın!`);
+        } else if (roll < 0.72) {
+          const seedId = Math.random() < 0.55 ? "cilek" : "kavun";
+          draft.seeds = { ...st.seeds, [seedId]: (st.seeds[seedId] || 0) + 2 };
+          addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, `🎁 +2 ${CROPS[seedId].emoji} Tohum!`, "#9be564");
+          showToast(`✨ Topraktan 2× ${CROPS[seedId].tohumAdi} buldun!`);
+        } else {
+          const rarePool = [
+            { id: "kuvars", emoji: "🔮", ad: "Kuvars Kristali" },
+            { id: "altin_cevher", emoji: "🪙", ad: "Altın Cevheri" },
+            { id: "zumrut", emoji: "💎", ad: "Vadi Zümrüdü" },
+          ];
+          const pick = rarePool[Math.floor(Math.random() * rarePool.length)];
+          draft.produce = { ...st.produce, [pick.id]: (st.produce[pick.id] || 0) + 1 };
+          markDiscovered(draft, pick.id);
+          addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, `✨ +1 ${pick.emoji}!`, "#8ce0ff");
+          showToast(`✨ Gizli kazıdan 1× ${pick.emoji} ${pick.ad} çıkardın!`);
+        }
+        sfx.quest();
+        grantXp(draft, 25, target.c * TILE_SIZE + 24, target.r * TILE_SIZE);
+        checkQuestsOnState(draft);
+        setGameState(draft);
+        saveGameState(draft);
+        return;
+      }
+
       // 3b3. Yabani Doğa Ürünü toplama (böğürtlen, çiçek, mantar, trüf, şifalı ot, inci, mercan)
       if (tile.forage) {
         const fg = FORAGE_ITEMS[tile.forage];

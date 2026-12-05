@@ -987,10 +987,12 @@ export function createInitialTiles() {
   tiles[9][5].tilled = true;
   tiles[9][6].tilled = true;
 
-  // Başlangıçta çayırlarda 3 adet yabani ürün olsun
+  // Başlangıçta çayırlarda 3 adet yabani ürün ve 2 gizli hazine noktası olsun
   tiles[13][2].forage = "bogurtlen";
   tiles[16][2].forage = "kir_cicegi";
   tiles[11][22].forage = "mantar";
+  tiles[12][3].treasure = true;
+  tiles[17][19].treasure = true;
 
   return tiles;
 }

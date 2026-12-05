@@ -2469,6 +2469,23 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
           ctx.arc(x + 24, y + 21, 1.4, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (tile.treasure) {
+        // Parlayan gizli hazine kazı noktası (3 kıpırdayan altın işaret + yıldız)
+        const wig = Math.sin(time * 7 + r + c) * 2;
+        ctx.strokeStyle = "#8c5628";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x + 17, y + 32);
+        ctx.quadraticCurveTo(x + 15 + wig, y + 23, x + 18, y + 17);
+        ctx.moveTo(x + 24, y + 34);
+        ctx.quadraticCurveTo(x + 26 - wig, y + 24, x + 23, y + 16);
+        ctx.moveTo(x + 31, y + 32);
+        ctx.quadraticCurveTo(x + 33 + wig, y + 24, x + 30, y + 18);
+        ctx.stroke();
+        const gl = (Math.sin(time * 5 + r * 3) + 1) * 0.5;
+        ctx.fillStyle = `rgba(255, 232, 102, ${0.45 + gl * 0.55})`;
+        ctx.fillRect(x + 23, y + 10, 2, 8);
+        ctx.fillRect(x + 20, y + 13, 8, 2);
       } else if (tile.forage) {
         drawForageItem(ctx, x, y, tile.forage, time);
       } else if (tile.decor) {
