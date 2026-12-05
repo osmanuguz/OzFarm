@@ -367,6 +367,42 @@ export default function App() {
     return { c: pCol + dc, r: pRow + dr };
   }, []);
 
+  // Karabaş'ı sevme yardımcısı (hem doğrudan tıklamada hem de Topla [hand] ile [E] basınca)
+  const petDog = useCallback(() => {
+    const st = stateRef.current;
+    if (!st.pet) return;
+    sfx.heart();
+    const alreadyPetted = Boolean(st.pet.pettedToday);
+    const nextPet = { ...st.pet, pettedToday: true, giftFoundToday: true };
+    const draft = {
+      ...st,
+      pet: nextPet,
+      stats: {
+        ...st.stats,
+        dogPetted: (st.stats.dogPetted || 0) + (alreadyPetted ? 0 : 1),
+      },
+    };
+    if (!alreadyPetted) {
+      if (Math.random() < 0.5) {
+        draft.gold += 25;
+        addParticle(st.pet.x, st.pet.y - 22, "🐾 +25 🪙 Buldu!", "#ffe066");
+        showToast("🐾 Karabaş seni çok sevdi ve bahçede 25 🪙 bulup getirdi!");
+      } else {
+        draft.produce = { ...st.produce, mantar: (st.produce.mantar || 0) + 1 };
+        markDiscovered(draft, "mantar");
+        addParticle(st.pet.x, st.pet.y - 22, "🐾 +1 🍄 Buldu!", "#ff9ebb");
+        showToast("🐾 Karabaş sana taze bir Orman Mantarı (🍄) bulup getirdi!");
+      }
+      grantXp(draft, 8, st.pet.x, st.pet.y);
+      checkQuestsOnState(draft);
+      saveGameState(draft);
+      setGameState(draft);
+    } else {
+      addParticle(st.pet.x, st.pet.y - 22, "❤️ Hav!", "#ff6b8b");
+      showToast("🐾 Karabaş neşeyle kuyruk sallıyor!");
+    }
+  }, [addParticle, checkQuestsOnState, grantXp, showToast]);
+
   // Etkileşim / Araç kullanımı (Space, E veya Tıklama)
   const interactAt = useCallback(
     (customTile = null) => {
@@ -447,38 +483,28 @@ export default function App() {
         }
       }
 
-      // 0b. Yakında çiftlik köpeği Karabaş varsa sev ve sürpriz hediye bulsun
-      if (st.pet && Math.hypot(st.pet.x - st.player.x, st.pet.y - st.player.y) < TILE_SIZE * 1.45) {
-        sfx.heart();
-        const alreadyPetted = Boolean(st.pet.pettedToday);
-        const nextPet = { ...st.pet, pettedToday: true, giftFoundToday: true };
-        const draft = {
-          ...st,
-          pet: nextPet,
-          stats: {
-            ...st.stats,
-            dogPetted: (st.stats.dogPetted || 0) + (alreadyPetted ? 0 : 1),
-          },
-        };
-        if (!alreadyPetted) {
-          if (Math.random() < 0.5) {
-            draft.gold += 25;
-            addParticle(st.pet.x, st.pet.y - 22, "🐾 +25 🪙 Buldu!", "#ffe066");
-            showToast("🐾 Karabaş seni çok sevdi ve bahçede 25 🪙 bulup getirdi!");
-          } else {
-            draft.produce = { ...st.produce, mantar: (st.produce.mantar || 0) + 1 };
-            markDiscovered(draft, "mantar");
-            addParticle(st.pet.x, st.pet.y - 22, "🐾 +1 🍄 Buldu!", "#ff9ebb");
-            showToast("🐾 Karabaş sana taze bir Orman Mantarı (🍄) bulup getirdi!");
-          }
-          grantXp(draft, 8, st.pet.x, st.pet.y);
-          checkQuestsOnState(draft);
-          saveGameState(draft);
-          setGameState(draft);
-        } else {
-          addParticle(st.pet.x, st.pet.y - 22, "❤️ Hav!", "#ff6b8b");
-          showToast("🐾 Karabaş neşeyle kuyruk sallıyor!");
-        }
+      // 0b. Yakında çiftlik köpeği Karabaş varsa (yalnızca elinde Topla [hand] varken ve önünde açık tarla işi yokken)
+      const hotbarEarly = buildHotbar(st);
+      const activeEarly = hotbarEarly[st.selectedSlot] || hotbarEarly[0];
+      const isFarmingTool =
+        activeEarly &&
+        (activeEarly.id === "hoe" ||
+          activeEarly.id === "water" ||
+          activeEarly.kind === "seed" ||
+          activeEarly.kind === "fertilizer" ||
+          activeEarly.kind === "sprinkler" ||
+          activeEarly.kind === "beehive" ||
+          activeEarly.kind === "sapling" ||
+          activeEarly.kind === "lantern" ||
+          activeEarly.kind === "scarecrow");
+
+      if (
+        !customTile &&
+        !isFarmingTool &&
+        st.pet &&
+        Math.hypot(st.pet.x - st.player.x, st.pet.y - st.player.y) < TILE_SIZE * 1.45
+      ) {
+        petDog();
         return;
       }
 
@@ -526,7 +552,20 @@ export default function App() {
 
       if (target.r < 0 || target.r >= MAP_ROWS || target.c < 0 || target.c >= MAP_COLS) return;
       const activeTiles = getActiveTiles(st);
-      const tile = activeTiles[target.r][target.c];
+      let tile = activeTiles[target.r][target.c];
+
+      // Tablet/PC akıllı hedefleme: [E]/İŞLEM basıldıysa ve baktığın kare tarla değilse ama durduğun kare tarlaysa orayı hedefle!
+      if (
+        !customTile &&
+        isFarmingTool &&
+        tile.type !== "soil" &&
+        tile.type !== "water" &&
+        activeTiles[pRow]?.[pCol]?.type === "soil"
+      ) {
+        target.r = pRow;
+        target.c = pCol;
+        tile = activeTiles[pRow][pCol];
+      }
 
       // 1a. Vadi Geçiş Kapıları (E veya tıkla geçiş)
       if (tile.type === "gate_forest") {
@@ -1190,7 +1229,7 @@ export default function App() {
         saveGameState(draft);
       }
     },
-    [addParticle, checkQuestsOnState, getTargetTile, grantXp, handleBuyParcel, handleSleep, showToast, travelToZone]
+    [addParticle, checkQuestsOnState, getTargetTile, grantXp, handleBuyParcel, handleSleep, petDog, showToast, travelToZone]
   );
 
   // Klavye kontrolleri
@@ -1414,12 +1453,12 @@ export default function App() {
             if (nny >= def.minY && nny <= def.maxY) npc.y = nny;
           }
 
-          // Çiftlik köpeği Karabaş'ın oyuncuyu nazikçe takip etmesi
+          // Çiftlik köpeği Karabaş'ın oyuncuyu nazikçe ama tarla işine engel olmayacak mesafeden takip etmesi
           if (st.pet) {
-            const dxp = st.player.x - 36 - st.pet.x;
-            const dyp = st.player.y + 8 - st.pet.y;
+            const dxp = st.player.x - 56 - st.pet.x;
+            const dyp = st.player.y + 18 - st.pet.y;
             const distP = Math.hypot(dxp, dyp);
-            if (distP > TILE_SIZE * 2.2) {
+            if (distP > TILE_SIZE * 2.8) {
               const spd = 115;
               st.pet.vx = (dxp / distP) * spd;
               st.pet.vy = (dyp / distP) * spd;
@@ -1512,17 +1551,39 @@ export default function App() {
         return;
       }
     }
+    // Doğrudan Karabaş'a tıklandıysa ve yakınsa sev
+    if (
+      stateRef.current.pet &&
+      Math.hypot(wx - stateRef.current.pet.x, wy - stateRef.current.pet.y) < 28 &&
+      Math.hypot(
+        stateRef.current.pet.x - stateRef.current.player.x,
+        stateRef.current.pet.y - stateRef.current.player.y
+      ) <
+        TILE_SIZE * 2.6
+    ) {
+      petDog();
+      return;
+    }
+
     const c = Math.floor(wx / TILE_SIZE);
     const r = Math.floor(wy / TILE_SIZE);
     const pCol = Math.floor(stateRef.current.player.x / TILE_SIZE);
     const pRow = Math.floor(stateRef.current.player.y / TILE_SIZE);
+
+    // Oyuncunun yüzünü doğrudan dokunduğu kareye çevir (tablette yanlış kareyi çapalamayı/sulamayı önler!)
+    const dcx = c - pCol;
+    const dcy = r - pRow;
+    if (dcx !== 0 || dcy !== 0) {
+      stateRef.current.player.dir =
+        Math.abs(dcx) >= Math.abs(dcy) ? (dcx > 0 ? "right" : "left") : dcy > 0 ? "down" : "up";
+    }
 
     if (Math.hypot(c - pCol, r - pRow) <= 2.3) {
       walkTargetRef.current = null;
       interactAt({ c, r });
     } else {
       // Tablet & PC konforu: uzak bir yere dokunulursa/tıklanırsa karakter oraya yürür!
-      walkTargetRef.current = { x: wx, y: wy };
+      walkTargetRef.current = { x: c * TILE_SIZE + TILE_SIZE / 2, y: r * TILE_SIZE + TILE_SIZE / 2 };
     }
   }
 
