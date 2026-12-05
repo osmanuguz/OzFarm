@@ -42,6 +42,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     seasonIndex: 0,
     minutes: 360, // 06:00
     weather: "gunesli", // gunesli | bulutlu | yagmurlu
+    dailyLuck: "normal", // normal | sansli | bereketli
     currentZone: "farm", // farm | forest | beach
     visitedZones: ["farm"],
     wishedToday: false,
@@ -167,6 +168,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       foraged: 0,
       beehivesPlaced: 0,
       dogPetted: 0,
+      goldQuality: 0,
     },
   };
 }
@@ -366,6 +368,8 @@ export function advanceDay(prev) {
   // Hava durumu olasılığı (%28 yağmurlu, %22 bulutlu, %50 güneşli)
   const roll = Math.random();
   const nextWeather = roll < 0.28 ? "yagmurlu" : roll < 0.5 ? "bulutlu" : "gunesli";
+  const luckRoll = Math.random();
+  const nextLuck = luckRoll < 0.22 ? "bereketli" : luckRoll < 0.55 ? "sansli" : "normal";
 
   // Nakliye sandığındaki ürünleri sat
   const wasFestival = isFestivalDay(prev.day);
@@ -548,6 +552,7 @@ export function advanceDay(prev) {
     seasonIndex: nextSeasonIndex,
     minutes: 360, // 06:00
     weather: nextWeather,
+    dailyLuck: nextLuck,
     currentZone: "farm",
     wishedToday: false,
     campRestedToday: false,
@@ -607,6 +612,30 @@ export function advanceDay(prev) {
   };
 
   return { nextState, summary };
+}
+
+// Hasat/balık kalite zarı: seviye, günlük şans ve 5x5 korkuluk menziline göre Normal / Gümüş ⭐ / Altın 🌟
+export function rollHarvestQuality(state, tileR = null, tileC = null) {
+  let nearScarecrow = false;
+  if (tileR !== null && tileC !== null && state.tiles) {
+    for (let dr = -2; dr <= 2 && !nearScarecrow; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        if (state.tiles[tileR + dr]?.[tileC + dc]?.scarecrow) {
+          nearScarecrow = true;
+          break;
+        }
+      }
+    }
+  }
+  const luckBonus = state.dailyLuck === "bereketli" ? 0.14 : state.dailyLuck === "sansli" ? 0.07 : 0;
+  const levelBonus = Math.min(0.22, ((state.level || 1) - 1) * 0.045);
+  const scareBonus = nearScarecrow ? 0.18 : 0;
+  const r = Math.random();
+  const goldChance = 0.08 + levelBonus * 0.6 + luckBonus + scareBonus;
+  const silverChance = goldChance + 0.18 + levelBonus * 0.4 + luckBonus * 0.5;
+  if (r < goldChance) return { tier: "gold", label: "🌟 Altın Kalite", mult: 0.5, xpBonus: 12 };
+  if (r < silverChance) return { tier: "silver", label: "⭐ Gümüş Kalite", mult: 0.25, xpBonus: 6 };
+  return { tier: "normal", label: "", mult: 0, xpBonus: 0 };
 }
 
 export function spawnAnimal(typeId, existingCount) {

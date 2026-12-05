@@ -40,6 +40,7 @@ import {
   hasSavedGame,
   loadSavedState,
   markDiscovered,
+  rollHarvestQuality,
   saveGameState,
   spawnAnimal,
 } from "./game/state";
@@ -718,17 +719,36 @@ export default function App() {
             ...st.produce,
             [cropDef.id]: (st.produce[cropDef.id] || 0) + 1,
           };
+          const quality = rollHarvestQuality(st, target.r, target.c);
+          const qualityBonusGold = quality.mult > 0 ? Math.round(cropDef.satisFiyat * quality.mult) : 0;
           const draft = {
             ...st,
+            gold: st.gold + qualityBonusGold,
             tiles: nextTiles,
             produce: nextProduce,
-            stats: { ...st.stats, harvested: st.stats.harvested + 1 },
+            stats: {
+              ...st.stats,
+              harvested: st.stats.harvested + 1,
+              goldQuality: (st.stats.goldQuality || 0) + (quality.tier === "gold" ? 1 : 0),
+            },
           };
           markDiscovered(draft, cropDef.id);
-          grantXp(draft, 20, target.c * TILE_SIZE + 24, target.r * TILE_SIZE);
+          grantXp(draft, 20 + quality.xpBonus, target.c * TILE_SIZE + 24, target.r * TILE_SIZE);
           checkQuestsOnState(draft);
           sfx.harvest();
-          addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, `+1 ${cropDef.emoji}`, "#fff8b8");
+          addParticle(
+            target.c * TILE_SIZE + 24,
+            target.r * TILE_SIZE,
+            quality.tier === "gold"
+              ? `🌟 +1 ${cropDef.emoji} (+${qualityBonusGold} 🪙)`
+              : quality.tier === "silver"
+                ? `⭐ +1 ${cropDef.emoji} (+${qualityBonusGold} 🪙)`
+                : `+1 ${cropDef.emoji}`,
+            quality.tier === "gold" ? "#ffe042" : "#fff8b8"
+          );
+          if (quality.tier === "gold") {
+            showToast(`🌟 Altın Kalite ${cropDef.ad}! +${qualityBonusGold} 🪙 kalite primi!`);
+          }
           setGameState(draft);
           saveGameState(draft);
           return;
@@ -1594,8 +1614,11 @@ export default function App() {
 
   function handleFishCatch(fish) {
     setGameState((prev) => {
+      const quality = rollHarvestQuality(prev);
+      const qGold = quality.mult > 0 ? Math.round(fish.satisFiyat * quality.mult) : 0;
       const draft = {
         ...prev,
+        gold: prev.gold + qGold,
         energy: Math.max(0, prev.energy - 4),
         produce: {
           ...prev.produce,
@@ -1604,12 +1627,18 @@ export default function App() {
         stats: {
           ...prev.stats,
           fishCaught: (prev.stats.fishCaught || 0) + 1,
+          goldQuality: (prev.stats.goldQuality || 0) + (quality.tier === "gold" ? 1 : 0),
         },
       };
       markDiscovered(draft, fish.id);
-      grantXp(draft, fish.xp, prev.player.x, prev.player.y);
+      grantXp(draft, fish.xp + quality.xpBonus, prev.player.x, prev.player.y);
       checkQuestsOnState(draft);
-      addParticle(prev.player.x, prev.player.y - 24, `+1 ${fish.emoji} ${fish.ad}`, "#9be5ff");
+      addParticle(
+        prev.player.x,
+        prev.player.y - 24,
+        quality.tier === "gold" ? `🌟 +1 ${fish.emoji} (+${qGold} 🪙)` : `+1 ${fish.emoji} ${fish.ad}`,
+        quality.tier === "gold" ? "#ffe042" : "#9be5ff"
+      );
       saveGameState(draft);
       return draft;
     });
@@ -1843,7 +1872,8 @@ export default function App() {
 
         <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 800, fontSize: "15px", color: "#8a5209" }}>
           <span>🪙 {gameState.gold} Altın</span>
-          <span style={{ fontSize: "12px", color: "#5e3e22" }}>
+          <span style={{ fontSize: "11.5px", color: "#5e3e22" }}>
+            {gameState.dailyLuck === "bereketli" ? "🍀" : gameState.dailyLuck === "sansli" ? "✨" : ""}{" "}
             🔥 {CROPS[gameState.bonusCropId]?.emoji} +%35
           </span>
         </div>
