@@ -1,0 +1,537 @@
+import {
+  ANIMAL_PRODUCTS,
+  ANIMAL_TYPES,
+  ARTISAN_RECIPES,
+  CROPS,
+  FISH_TYPES,
+  FORAGE_ITEMS,
+  MAP_COLS,
+  MAP_ROWS,
+  MINERALS,
+  QUESTS,
+  SEASONS,
+  TILE_SIZE,
+  createBeachTiles,
+  createForestTiles,
+  createInitialTiles,
+  getMaxSoilForLevel,
+  getXpNeededForLevel,
+  isFestivalDay,
+} from "./constants";
+import { createInitialNpcs, generateDailyRequests } from "./npcs";
+
+export const SAVE_KEY = "ozfarm_save_v2";
+
+export function createInitialState() {
+  const cropKeys = Object.keys(CROPS);
+  return {
+    day: 1,
+    seasonIndex: 0,
+    minutes: 360, // 06:00
+    weather: "gunesli", // gunesli | bulutlu | yagmurlu
+    currentZone: "farm", // farm | forest | beach
+    visitedZones: ["farm"],
+    wishedToday: false,
+    gold: 160,
+    level: 1,
+    xp: 0,
+    unlockedParcels: ["p_start"],
+    energy: 100,
+    maxEnergy: 100,
+    water: 12,
+    maxWater: 12,
+    selectedSlot: 0,
+    bonusCropId: cropKeys[0],
+    player: {
+      x: 5.5 * TILE_SIZE,
+      y: 6.5 * TILE_SIZE,
+      dir: "down", // up | down | left | right
+      step: 0,
+    },
+    tiles: createInitialTiles(),
+    forestTiles: createForestTiles(),
+    beachTiles: createBeachTiles(),
+    seeds: {
+      bugday: 6,
+      havuc: 2,
+      domates: 0,
+      cilek: 0,
+      balkabagi: 0,
+      kavun: 0,
+    },
+    produce: {
+      bugday: 0,
+      havuc: 0,
+      domates: 0,
+      cilek: 0,
+      balkabagi: 0,
+      kavun: 0,
+      yumurta: 0,
+      sut: 0,
+      yun: 0,
+      bal: 0,
+      alabalik: 0,
+      sazan: 0,
+      levrek: 0,
+      istakoz: 0,
+      yayin: 0,
+      ekmek: 0,
+      salca: 0,
+      recel: 0,
+      peynir: 0,
+      tatli: 0,
+      serbet: 0,
+      balli_corek: 0,
+      yun_kazak: 0,
+      zumrut_yuzuk: 0,
+      truf_corba: 0,
+      inci_kolye: 0,
+      tas: 0,
+      bakir: 0,
+      kuvars: 0,
+      altin_cevher: 0,
+      zumrut: 0,
+      bogurtlen: 0,
+      kir_cicegi: 0,
+      mantar: 0,
+      truf: 0,
+      sifali_ot: 0,
+      inci: 0,
+      denizyildizi: 0,
+      mercan: 0,
+    },
+    discovered: [],
+    sprinklers: 0,
+    beehives: 0,
+    maxMineFloor: 1,
+    pet: {
+      name: "Karabaş",
+      x: 3.4 * TILE_SIZE,
+      y: 6.4 * TILE_SIZE,
+      vx: 0,
+      vy: 0,
+      dir: "right",
+      pettedToday: false,
+      giftFoundToday: false,
+    },
+    upgrades: {
+      bot: false,
+      sulama2: false,
+      enerji2: false,
+    },
+    animals: [], // { id, type, name, x, y, vx, vy, hasProduct, pettedToday }
+    npcs: generateDailyRequests(createInitialNpcs(), 1, false),
+    shippingBin: {}, // { itemId: qty }
+    completedQuests: [],
+    stats: {
+      tilled: 0,
+      planted: 0,
+      watered: 0,
+      harvested: 0,
+      sprinklersPlaced: 0,
+      totalEarned: 0,
+      fishCaught: 0,
+      crafted: 0,
+      requestsFulfilled: 0,
+      mined: 0,
+      foraged: 0,
+      beehivesPlaced: 0,
+      dogPetted: 0,
+    },
+  };
+}
+
+export function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return createInitialState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.tiles) || parsed.tiles.length !== MAP_ROWS) {
+      return createInitialState();
+    }
+    // Eski kayıtlara yeni harita mekanlarını (Değirmen, Maden & Balıkçı İskelesi) sorunsuz yansıt
+    let existingForage = 0;
+    const migratedTiles = parsed.tiles.map((row, r) =>
+      row.map((cell, c) => {
+        if (cell.forage) existingForage += 1;
+        const base = {
+          beehive: false,
+          hasHoney: false,
+          forage: null,
+          ...cell,
+        };
+        if (r >= 2 && r <= 3 && c >= 10 && c <= 11) return { ...base, type: "mill" };
+        if (r >= 2 && r <= 3 && c >= 18 && c <= 19) return { ...base, type: "mine" };
+        if (r === 15 && (c === 21 || c === 22)) return { ...base, type: "pier" };
+        if (c === 0 && (r === 9 || r === 10)) return { ...base, type: "gate_forest" };
+        if (r === MAP_ROWS - 1 && (c === 13 || c === 14)) return { ...base, type: "gate_beach" };
+        if (
+          (c === 10 && r >= 4 && r <= 6) ||
+          (c === 18 && r >= 4 && r <= 6) ||
+          (r === 15 && c >= 18 && c <= 20) ||
+          (r === 9 && c >= 1 && c <= 3) ||
+          (c === 13 && r >= 17 && r <= 18)
+        ) {
+          return { ...base, type: "path" };
+        }
+        if (r === 2 && c === 9) return { ...base, type: "tree" };
+        return base;
+      })
+    );
+    if (existingForage === 0) {
+      if (migratedTiles[13]?.[2]?.type === "grass") migratedTiles[13][2].forage = "bogurtlen";
+      if (migratedTiles[16]?.[2]?.type === "grass") migratedTiles[16][2].forage = "kir_cicegi";
+      if (migratedTiles[11]?.[22]?.type === "grass") migratedTiles[11][22].forage = "mantar";
+    }
+
+    const initial = createInitialState();
+    return {
+      ...initial,
+      ...parsed,
+      tiles: migratedTiles,
+      forestTiles: Array.isArray(parsed.forestTiles) && parsed.forestTiles.length === MAP_ROWS
+        ? parsed.forestTiles
+        : createForestTiles(),
+      beachTiles: Array.isArray(parsed.beachTiles) && parsed.beachTiles.length === MAP_ROWS
+        ? parsed.beachTiles
+        : createBeachTiles(),
+      currentZone: parsed.currentZone || "farm",
+      visitedZones: Array.isArray(parsed.visitedZones) && parsed.visitedZones.length > 0
+        ? parsed.visitedZones
+        : ["farm"],
+      wishedToday: Boolean(parsed.wishedToday),
+      level: Math.max(1, Number(parsed.level) || 1),
+      xp: Math.max(0, Number(parsed.xp) || 0),
+      beehives: Math.max(0, Number(parsed.beehives) || 0),
+      maxMineFloor: Math.max(1, Number(parsed.maxMineFloor) || 1),
+      pet: parsed.pet ? { ...initial.pet, ...parsed.pet } : initial.pet,
+      discovered: Array.isArray(parsed.discovered) ? parsed.discovered : [],
+      unlockedParcels: Array.isArray(parsed.unlockedParcels) && parsed.unlockedParcels.length > 0
+        ? parsed.unlockedParcels
+        : ["p_start"],
+      npcs: Array.isArray(parsed.npcs) && parsed.npcs.length > 0
+        ? parsed.npcs
+        : generateDailyRequests(createInitialNpcs(), Math.max(1, Number(parsed.level) || 1), (parsed.animals || []).length > 0),
+      seeds: { ...initial.seeds, ...(parsed.seeds || {}) },
+      produce: { ...initial.produce, ...(parsed.produce || {}) },
+      upgrades: { ...initial.upgrades, ...(parsed.upgrades || {}) },
+      stats: { ...initial.stats, ...(parsed.stats || {}) },
+    };
+  } catch {
+    return createInitialState();
+  }
+}
+
+export function saveGameState(state) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch {
+    // Depolama doluysa sessizce geç
+  }
+}
+
+export function countTilledTiles(tiles) {
+  let total = 0;
+  for (let r = 0; r < tiles.length; r++) {
+    for (let c = 0; c < tiles[r].length; c++) {
+      if (tiles[r][c].tilled) total += 1;
+    }
+  }
+  return total;
+}
+
+export function applyXp(draft, amount) {
+  if (!amount || amount <= 0) return { leveledUp: false, newLevel: draft.level };
+  draft.xp = (draft.xp || 0) + amount;
+  let leveledUp = false;
+  while (draft.xp >= getXpNeededForLevel(draft.level)) {
+    draft.xp -= getXpNeededForLevel(draft.level);
+    draft.level += 1;
+    leveledUp = true;
+  }
+  return {
+    leveledUp,
+    newLevel: draft.level,
+    newMaxSoil: getMaxSoilForLevel(draft.level),
+  };
+}
+
+export function markDiscovered(draft, itemId) {
+  if (!itemId) return;
+  if (!Array.isArray(draft.discovered)) draft.discovered = [];
+  if (!draft.discovered.includes(itemId)) {
+    draft.discovered = [...draft.discovered, itemId];
+  }
+}
+
+export function getSellPrice(itemId, bonusCropId, isFestival = false) {
+  let price = 10;
+  if (CROPS[itemId]) {
+    const base = CROPS[itemId].satisFiyat;
+    price = itemId === bonusCropId ? Math.round(base * 1.35) : base;
+  } else if (ANIMAL_PRODUCTS[itemId]) {
+    price = ANIMAL_PRODUCTS[itemId].satisFiyat;
+  } else if (FISH_TYPES[itemId]) {
+    price = FISH_TYPES[itemId].satisFiyat;
+  } else if (ARTISAN_RECIPES[itemId]) {
+    price = ARTISAN_RECIPES[itemId].satisFiyat;
+  } else if (MINERALS[itemId]) {
+    price = MINERALS[itemId].satisFiyat;
+  } else if (FORAGE_ITEMS[itemId]) {
+    price = FORAGE_ITEMS[itemId].satisFiyat;
+  }
+  return isFestival ? Math.round(price * 1.25) : price;
+}
+
+export function advanceDay(prev) {
+  const nextDay = prev.day + 1;
+  const nextSeasonIndex = Math.floor((nextDay - 1) / 7) % SEASONS.length;
+
+  // Hava durumu olasılığı (%28 yağmurlu, %22 bulutlu, %50 güneşli)
+  const roll = Math.random();
+  const nextWeather = roll < 0.28 ? "yagmurlu" : roll < 0.5 ? "bulutlu" : "gunesli";
+
+  // Nakliye sandığındaki ürünleri sat
+  const wasFestival = isFestivalDay(prev.day);
+  let binEarned = 0;
+  let binCount = 0;
+  const soldItems = [];
+  for (const [itemId, qty] of Object.entries(prev.shippingBin || {})) {
+    if (qty > 0) {
+      const unit = getSellPrice(itemId, prev.bonusCropId, wasFestival);
+      const total = unit * qty;
+      binEarned += total;
+      binCount += qty;
+      soldItems.push({ itemId, qty, total });
+    }
+  }
+
+  // Tarlaları büyüt
+  let grownCount = 0;
+  let readyCount = 0;
+  const nextTiles = prev.tiles.map((row) => row.map((cell) => ({ ...cell, crop: cell.crop ? { ...cell.crop } : null })));
+
+  for (let r = 0; r < MAP_ROWS; r++) {
+    for (let c = 0; c < MAP_COLS; c++) {
+      const cell = nextTiles[r][c];
+      if (cell.crop && cell.watered) {
+        const cropDef = CROPS[cell.crop.id];
+        if (cropDef && cell.crop.age < cropDef.gun) {
+          cell.crop.age += 1;
+          grownCount += 1;
+          if (cell.crop.age >= cropDef.gun) readyCount += 1;
+        }
+      }
+      // Ertesi sabah sulamayı sıfırla (yağmurluysa otomatik sulansın!)
+      cell.watered = cell.tilled && nextWeather === "yagmurlu";
+    }
+  }
+
+  // Fıskiyelerin etrafındaki 8 kareyi otomatik sula
+  let sprinklerWatered = 0;
+  for (let r = 0; r < MAP_ROWS; r++) {
+    for (let c = 0; c < MAP_COLS; c++) {
+      if (nextTiles[r][c].sprinkler) {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < MAP_ROWS && nc >= 0 && nc < MAP_COLS) {
+              if (nextTiles[nr][nc].tilled && !nextTiles[nr][nc].watered) {
+                nextTiles[nr][nc].watered = true;
+                sprinklerWatered += 1;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Arı kovanları her sabah bal üretsin & çayırlarda yeni yabani ürünler çıksın
+  let honeyReady = 0;
+  let currentForageCount = 0;
+  const grassSpots = [];
+  for (let r = 1; r < MAP_ROWS - 1; r++) {
+    for (let c = 1; c < MAP_COLS - 1; c++) {
+      const cell = nextTiles[r][c];
+      if (cell.beehive) {
+        cell.hasHoney = true;
+        honeyReady += 1;
+      }
+      if (cell.forage) currentForageCount += 1;
+      if (cell.type === "grass" && !cell.forage && !cell.decor) {
+        grassSpots.push([r, c]);
+      }
+    }
+  }
+
+  // En fazla 6 yabani ürün olacak şekilde 2-3 yeni yabani ürün ekle
+  const seasonId = SEASONS[nextSeasonIndex]?.id || "ilkbahar";
+  const foragePool =
+    seasonId === "ilkbahar" || seasonId === "yaz"
+      ? ["bogurtlen", "kir_cicegi", "mantar"]
+      : ["mantar", "bogurtlen", "kir_cicegi"];
+  const toSpawn = Math.max(0, Math.min(3, 6 - currentForageCount));
+  for (let i = 0; i < toSpawn && grassSpots.length > 0; i++) {
+    const idx = Math.floor(Math.random() * grassSpots.length);
+    const [fr, fc] = grassSpots.splice(idx, 1)[0];
+    nextTiles[fr][fc].forage = foragePool[Math.floor(Math.random() * foragePool.length)];
+  }
+
+  // Hayvanlar her sabah ürün versin
+  let animalProductsReady = 0;
+  const nextAnimals = prev.animals.map((a) => {
+    animalProductsReady += 1;
+    return {
+      ...a,
+      hasProduct: true,
+      pettedToday: false,
+    };
+  });
+
+  // Yeni günün primli mahsulü
+  const cropKeys = Object.keys(CROPS);
+  const nextBonusCropId = cropKeys[Math.floor(Math.random() * cropKeys.length)];
+
+  const maxEnergy = prev.upgrades.enerji2 ? 160 : 100;
+  const maxWater = prev.upgrades.sulama2 ? 20 : 12;
+
+  // Yeni günün komşu istekleri
+  const nextNpcs = generateDailyRequests(
+    prev.npcs && prev.npcs.length > 0 ? prev.npcs : createInitialNpcs(),
+    prev.level || 1,
+    nextAnimals.length > 0
+  );
+  const activeRequestsCount = nextNpcs.filter((n) => n.request && !n.request.completed).length;
+
+  const nextPet = prev.pet
+    ? { ...prev.pet, pettedToday: false, giftFoundToday: false }
+    : createInitialState().pet;
+
+  // Orman ve Kumsal vadilerinde her sabah taze nadir ürünler çıksın
+  const respawnZoneForage = (zoneTiles, tileType, pool, maxItems = 7) => {
+    const cloned = (zoneTiles || []).map((row) => row.map((cell) => ({ ...cell })));
+    let cur = 0;
+    const spots = [];
+    for (let r = 1; r < MAP_ROWS - 1; r++) {
+      for (let c = 1; c < MAP_COLS - 1; c++) {
+        if (cloned[r][c].forage) cur += 1;
+        else if (cloned[r][c].type === tileType && !cloned[r][c].decor) spots.push([r, c]);
+      }
+    }
+    const add = Math.max(0, Math.min(3, maxItems - cur));
+    for (let i = 0; i < add && spots.length > 0; i++) {
+      const idx = Math.floor(Math.random() * spots.length);
+      const [fr, fc] = spots.splice(idx, 1)[0];
+      cloned[fr][fc].forage = pool[Math.floor(Math.random() * pool.length)];
+    }
+    return cloned;
+  };
+
+  const nextForestTiles = respawnZoneForage(
+    prev.forestTiles || createForestTiles(),
+    "grass",
+    ["truf", "sifali_ot", "mantar", "bogurtlen"],
+    7
+  );
+  const nextBeachTiles = respawnZoneForage(
+    prev.beachTiles || createBeachTiles(),
+    "sand",
+    ["inci", "denizyildizi", "mercan"],
+    7
+  );
+
+  // Eğer başka vadide uyuduysa sabah çiftlik evinin önünde uyansın
+  const nextPlayer =
+    prev.currentZone && prev.currentZone !== "farm"
+      ? { ...prev.player, x: 5.5 * TILE_SIZE, y: 6.5 * TILE_SIZE, dir: "down" }
+      : prev.player;
+
+  const nextState = {
+    ...prev,
+    day: nextDay,
+    seasonIndex: nextSeasonIndex,
+    minutes: 360, // 06:00
+    weather: nextWeather,
+    currentZone: "farm",
+    wishedToday: false,
+    player: nextPlayer,
+    gold: prev.gold + binEarned,
+    energy: maxEnergy,
+    maxEnergy,
+    maxWater,
+    bonusCropId: nextBonusCropId,
+    tiles: nextTiles,
+    forestTiles: nextForestTiles,
+    beachTiles: nextBeachTiles,
+    animals: nextAnimals,
+    npcs: nextNpcs,
+    pet: nextPet,
+    shippingBin: {},
+    stats: {
+      ...prev.stats,
+      totalEarned: prev.stats.totalEarned + binEarned,
+    },
+  };
+
+  // Görev tamamlama kontrolü
+  let questBonus = 0;
+  const newlyCompleted = [];
+  const completedSet = new Set(nextState.completedQuests);
+  for (const q of QUESTS) {
+    if (!completedSet.has(q.id) && q.kontrol(nextState)) {
+      completedSet.add(q.id);
+      questBonus += q.odul;
+      newlyCompleted.push(q);
+    }
+  }
+  if (questBonus > 0) {
+    nextState.gold += questBonus;
+    nextState.completedQuests = Array.from(completedSet);
+  }
+
+  const summary = {
+    day: nextDay,
+    season: SEASONS[nextSeasonIndex].ad,
+    weather: nextWeather,
+    binEarned,
+    binCount,
+    soldItems,
+    grownCount,
+    readyCount,
+    sprinklerWatered,
+    animalProductsReady,
+    honeyReady,
+    isFestival: isFestivalDay(nextDay),
+    activeRequestsCount,
+    bonusCrop: CROPS[nextBonusCropId],
+    newlyCompleted,
+  };
+
+  return { nextState, summary };
+}
+
+export function spawnAnimal(typeId, existingCount) {
+  const def = ANIMAL_TYPES[typeId];
+  const isimler =
+    typeId === "tavuk"
+      ? ["Pamuk", "Çilli", "Gıdak", "Altın", "Boncuk", "Limon"]
+      : typeId === "koyun"
+      ? ["Yumak", "Bulut", "Kar", "Puf", "Kuzu", "İnci"]
+      : ["Sarıkız", "Benekli", "Sütlaç", "Papatya", "Karakız", "Badem"];
+  const x = (21.5 + Math.random() * 4.5) * TILE_SIZE;
+  const y = (4.5 + Math.random() * 4.5) * TILE_SIZE;
+  return {
+    id: `${typeId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    type: typeId,
+    name: isimler[existingCount % isimler.length] || def.ad,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    moveTimer: 1 + Math.random() * 2,
+    hasProduct: true,
+    pettedToday: false,
+  };
+}

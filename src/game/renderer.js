@@ -1,0 +1,1796 @@
+import {
+  CROPS,
+  LAND_PARCELS,
+  MAP_COLS,
+  MAP_ROWS,
+  SEASONS,
+  TILE_SIZE,
+  ZONES,
+  getParcelAt,
+  isFestivalDay,
+} from "./constants";
+import { NPC_DEFS } from "./npcs";
+import { getTextureAtlas } from "./textures";
+
+// Deterministik hafif gürültü (kare dokusu için)
+function hash2(r, c, salt = 0) {
+  const v = Math.sin(r * 127.1 + c * 311.7 + salt * 74.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function drawTree(ctx, x, y, time, seasonId, r, c, atlas) {
+  const sprite = atlas.tree[seasonId] || atlas.tree.ilkbahar;
+  const sway = Math.sin(time * 1.3 + r * 0.7 + c * 0.5) * 1.1;
+  ctx.drawImage(sprite, x - 8 + sway, y - 14);
+}
+
+function drawFenceTile(ctx, tiles, r, c, x, y) {
+  const hasLeft = c > 0 && tiles[r][c - 1]?.type === "fence";
+  const hasRight = c < MAP_COLS - 1 && tiles[r][c + 1]?.type === "fence";
+  const hasUp = r > 0 && tiles[r - 1][c]?.type === "fence";
+  const hasDown = r < MAP_ROWS - 1 && tiles[r + 1][c]?.type === "fence";
+
+  // Çit gölgesi
+  ctx.fillStyle = "rgba(25, 32, 18, 0.22)";
+  ctx.fillRect(x + 4, y + 34, TILE_SIZE - 8, 6);
+
+  // Yatay bağlantılar
+  if (hasLeft || hasRight) {
+    const startX = hasLeft ? x : x + 16;
+    const endX = hasRight ? x + TILE_SIZE : x + 32;
+    const w = endX - startX;
+    // Üst ve alt ahşap çıta
+    ctx.fillStyle = "#966135";
+    ctx.fillRect(startX, y + 16, w, 6);
+    ctx.fillRect(startX, y + 27, w, 6);
+    ctx.fillStyle = "#b57c4a";
+    ctx.fillRect(startX, y + 16, w, 2);
+    ctx.fillRect(startX, y + 27, w, 2);
+    ctx.fillStyle = "#613b1c";
+    ctx.fillRect(startX, y + 21, w, 1.5);
+    ctx.fillRect(startX, y + 32, w, 1.5);
+  }
+
+  // Dikey bağlantılar
+  if (hasUp || hasDown) {
+    const startY = hasUp ? y : y + 12;
+    const endY = hasDown ? y + TILE_SIZE : y + 36;
+    const h = endY - startY;
+    ctx.fillStyle = "#8a562d";
+    ctx.fillRect(x + 20, startY, 8, h);
+    ctx.fillStyle = "#ad7544";
+    ctx.fillRect(x + 20, startY, 2.5, h);
+    ctx.fillStyle = "#5c371a";
+    ctx.fillRect(x + 26, startY, 2, h);
+  }
+
+  // Ana ahşap kazık
+  ctx.fillStyle = "#7d4c24";
+  ctx.fillRect(x + 18, y + 9, 12, 28);
+  ctx.fillStyle = "#a86f3d";
+  ctx.fillRect(x + 19, y + 10, 4, 26);
+  // Kazık üst şapkası
+  ctx.fillStyle = "#c48a54";
+  ctx.fillRect(x + 17, y + 7, 14, 4);
+  ctx.strokeStyle = "#4d2c13";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(x + 18, y + 9, 12, 28);
+  // Çivi başları
+  ctx.fillStyle = "#3b281c";
+  ctx.fillRect(x + 23, y + 18, 2, 2);
+  ctx.fillRect(x + 23, y + 29, 2, 2);
+}
+
+function drawCrop(ctx, x, y, crop, time) {
+  const def = CROPS[crop.id];
+  if (!def) return;
+  const progress = Math.min(1, crop.age / def.gun);
+
+  if (progress <= 0) {
+    // Aşama 1: Toprağa gömülü tohumlar
+    ctx.fillStyle = "#d9c293";
+    ctx.beginPath();
+    ctx.ellipse(x + 16, y + 18, 3, 2, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(x + 30, y + 17, 3, 2, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(x + 22, y + 30, 3, 2, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(x + 33, y + 29, 2.6, 1.8, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  if (progress < 0.5) {
+    // Aşama 2: Taze filiz
+    ctx.fillStyle = "#2f6e32";
+    ctx.fillRect(x + 22.5, y + 23, 3, 11);
+    ctx.fillStyle = def.yaprakRenk;
+    ctx.beginPath();
+    ctx.ellipse(x + 18, y + 22, 6, 3.2, -0.45, 0, Math.PI * 2);
+    ctx.ellipse(x + 30, y + 22, 6, 3.2, 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  if (progress < 1) {
+    // Aşama 3: Gür yapraklı büyüyen bitki
+    const sway = Math.sin(time * 2.2 + x * 0.08) * 1.2;
+    ctx.fillStyle = "rgba(0,0,0,0.16)";
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 35, 11, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#2a6930";
+    ctx.beginPath();
+    ctx.ellipse(x + 15 + sway, y + 27, 9, 5, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(x + 33 + sway, y + 27, 9, 5, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = def.yaprakRenk;
+    ctx.beginPath();
+    ctx.ellipse(x + 24 + sway, y + 19, 8.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  // Aşama 4: Her mahsule özel gerçekçi olgun çizim + gölge & parıltı
+  const bob = Math.sin(time * 3 + x * 0.1) * 1.2;
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(x + 24, y + 37, 13, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (crop.id === "bugday") {
+    // Altın buğday başakları
+    const sway = Math.sin(time * 2.8 + x * 0.1) * 2.5;
+    ctx.strokeStyle = "#b88a28";
+    ctx.lineWidth = 2.2;
+    [-8, -2, 4, 9].forEach((ox) => {
+      ctx.beginPath();
+      ctx.moveTo(x + 24 + ox, y + 36);
+      ctx.quadraticCurveTo(x + 24 + ox + sway * 0.5, y + 24, x + 24 + ox + sway, y + 12);
+      ctx.stroke();
+      ctx.fillStyle = "#f2cf57";
+      ctx.beginPath();
+      ctx.ellipse(x + 24 + ox + sway, y + 13, 3.2, 6, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (crop.id === "havuc") {
+    // Gür yeşil yaprak + topraktan görünen turuncu havuç omzu
+    ctx.fillStyle = "#3f9442";
+    ctx.beginPath();
+    ctx.ellipse(x + 17, y + 19 + bob, 7, 4, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(x + 31, y + 19 + bob, 7, 4, 0.5, 0, Math.PI * 2);
+    ctx.ellipse(x + 24, y + 15 + bob, 5, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f27f1b";
+    ctx.beginPath();
+    ctx.moveTo(x + 17, y + 24 + bob);
+    ctx.lineTo(x + 31, y + 24 + bob);
+    ctx.lineTo(x + 24, y + 38 + bob);
+    ctx.closePath();
+    ctx.fill();
+  } else if (crop.id === "domates") {
+    // Salkım domates çalısı
+    ctx.fillStyle = "#2f7d36";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 24, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#419c48";
+    ctx.beginPath();
+    ctx.arc(x + 21, y + 20, 9, 0, Math.PI * 2);
+    ctx.fill();
+    [
+      [17, 25],
+      [29, 26],
+      [23, 17],
+    ].forEach(([dx, dy]) => {
+      ctx.fillStyle = "#e0362f";
+      ctx.beginPath();
+      ctx.arc(x + dx, y + dy + bob * 0.6, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.arc(x + dx - 1.5, y + dy - 1.5 + bob * 0.6, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (crop.id === "cilek") {
+    // Çilek çalısı + beyaz çiçekler
+    ctx.fillStyle = "#338547";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 26, 13, 0, Math.PI * 2);
+    ctx.fill();
+    [
+      [17, 27],
+      [29, 26],
+      [23, 19],
+    ].forEach(([dx, dy]) => {
+      ctx.fillStyle = "#e8355f";
+      ctx.beginPath();
+      ctx.arc(x + dx, y + dy + bob * 0.5, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(x + 15, y + 18, 2.3, 0, Math.PI * 2);
+    ctx.arc(x + 32, y + 19, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (crop.id === "balkabagi") {
+    // Dilimli turuncu balkabağı
+    ctx.fillStyle = "#2d7031";
+    ctx.fillRect(x + 22, y + 10 + bob, 4, 6);
+    ctx.fillStyle = "#d96614";
+    ctx.beginPath();
+    ctx.ellipse(x + 17, y + 25 + bob, 8, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 31, y + 25 + bob, 8, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f28123";
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 25 + bob, 8, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(x + 22, y + 20 + bob, 2.5, 5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Çizgili Altın Kavun
+    ctx.fillStyle = "#e8bc2c";
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 24 + bob, 13, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#c29215";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 24 + bob, 7, 10.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.beginPath();
+    ctx.ellipse(x + 19, y + 20 + bob, 4, 2.5, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const sparkle = (Math.sin(time * 5 + x + y) + 1) * 0.5;
+  if (sparkle > 0.65) {
+    ctx.fillStyle = "#fff8b8";
+    ctx.fillRect(x + 34, y + 7 + bob, 2, 8);
+    ctx.fillRect(x + 31, y + 10 + bob, 8, 2);
+  }
+}
+
+function drawSprinkler(ctx, x, y, time) {
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(x + 24, y + 29, 10, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#52606d";
+  ctx.beginPath();
+  ctx.arc(x + 24, y + 24, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#9aa5b1";
+  ctx.beginPath();
+  ctx.arc(x + 24, y + 24, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const angle = time * 3.2;
+  ctx.fillStyle = "rgba(120, 215, 255, 0.8)";
+  for (let i = 0; i < 4; i++) {
+    const a = angle + (i * Math.PI) / 2;
+    ctx.beginPath();
+    ctx.arc(x + 24 + Math.cos(a) * 14, y + 24 + Math.sin(a) * 14, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawFarmhouse(ctx, time, isNight) {
+  const x = 3 * TILE_SIZE;
+  const y = 2 * TILE_SIZE;
+  const w = 5 * TILE_SIZE;
+  const h = 4 * TILE_SIZE;
+
+  // Zemin gölgesi
+  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+  ctx.fillRect(x + 10, y + h - 8, w, 15);
+
+  // Yatay ahşap kaplama duvar
+  ctx.fillStyle = "#ead2aa";
+  ctx.fillRect(x + 6, y + 58, w - 12, h - 62);
+  ctx.strokeStyle = "rgba(138, 90, 54, 0.25)";
+  ctx.lineWidth = 1;
+  for (let ly = y + 70; ly < y + h - 6; ly += 12) {
+    ctx.beginPath();
+    ctx.moveTo(x + 8, ly);
+    ctx.lineTo(x + w - 8, ly);
+    ctx.stroke();
+  }
+  // Taş temel
+  ctx.fillStyle = "#8a837a";
+  ctx.fillRect(x + 6, y + h - 14, w - 12, 10);
+
+  ctx.strokeStyle = "#7a4d2c";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x + 6, y + 58, w - 12, h - 62);
+
+  // Kiremit dokulu çatı (güneş gradyanlı + kiremit ölçekleri)
+  const roofGrad = ctx.createLinearGradient(x, y, x, y + 66);
+  roofGrad.addColorStop(0, "#b83e32");
+  roofGrad.addColorStop(1, "#82251d");
+  ctx.fillStyle = roofGrad;
+  ctx.beginPath();
+  ctx.moveTo(x - 8, y + 66);
+  ctx.lineTo(x + w / 2, y + 2);
+  ctx.lineTo(x + w + 8, y + 66);
+  ctx.closePath();
+  ctx.fill();
+  // Kiremit katman çizgileri
+  ctx.strokeStyle = "rgba(62, 14, 10, 0.36)";
+  ctx.lineWidth = 1.5;
+  for (let row = 1; row <= 5; row++) {
+    const ry = y + 11 + row * 10;
+    const ratio = (ry - (y + 2)) / 64;
+    const halfSpan = (w / 2 + 6) * ratio;
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2 - halfSpan, ry);
+    ctx.lineTo(x + w / 2 + halfSpan, ry);
+    ctx.stroke();
+  }
+  // Çatı altı saçak gölgesi
+  ctx.fillStyle = "rgba(35, 16, 8, 0.28)";
+  ctx.fillRect(x + 6, y + 65, w - 12, 7);
+  ctx.strokeStyle = "#5c1b14";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 8, y + 66);
+  ctx.lineTo(x + w / 2, y + 2);
+  ctx.lineTo(x + w + 8, y + 66);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Taş baca + duman
+  ctx.fillStyle = "#755246";
+  ctx.fillRect(x + w - 48, y + 10, 22, 36);
+  ctx.fillStyle = "#593b31";
+  ctx.fillRect(x + w - 50, y + 8, 26, 6);
+  const smokeY = (time * 18) % 30;
+  ctx.fillStyle = `rgba(255,255,255,${0.48 - smokeY / 68})`;
+  ctx.beginPath();
+  ctx.arc(x + w - 37 + Math.sin(time * 2) * 4, y + 3 - smokeY, 7 + smokeY * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ahşap kapı + taş basamak
+  ctx.fillStyle = "#9c9488";
+  ctx.fillRect(x + 2 * TILE_SIZE + 2, y + h - 4, 44, 7);
+  ctx.fillStyle = "#693e22";
+  ctx.fillRect(x + 2 * TILE_SIZE + 6, y + h - 48, 36, 44);
+  ctx.strokeStyle = "#452613";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 2 * TILE_SIZE + 6, y + h - 48, 36, 44);
+  ctx.fillStyle = "#f2c94c";
+  ctx.beginPath();
+  ctx.arc(x + 2 * TILE_SIZE + 34, y + h - 25, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pencereler + çiçek saksıları
+  const winColor = isNight ? "#ffe074" : "#87c5e8";
+  [x + 26, x + w - 64].forEach((wx) => {
+    ctx.fillStyle = winColor;
+    ctx.fillRect(wx, y + 86, 38, 32);
+    ctx.strokeStyle = "#693e22";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(wx, y + 86, 38, 32);
+    // Pencere bölmeleri
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wx + 19, y + 86);
+    ctx.lineTo(wx + 19, y + 118);
+    ctx.moveTo(wx, y + 102);
+    ctx.lineTo(wx + 38, y + 102);
+    ctx.stroke();
+    // Çiçeklik
+    ctx.fillStyle = "#7a4424";
+    ctx.fillRect(wx - 2, y + 118, 42, 7);
+    ctx.fillStyle = "#e85d75";
+    ctx.beginPath();
+    ctx.arc(wx + 8, y + 117, 3.5, 0, Math.PI * 2);
+    ctx.arc(wx + 19, y + 116, 3.5, 0, Math.PI * 2);
+    ctx.arc(wx + 30, y + 117, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Ahşap tabela
+  ctx.fillStyle = "#4d2c19";
+  ctx.font = "bold 12px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("ÇİFTLİK EVİ", x + w / 2, y + 77);
+}
+
+function drawWindmill(ctx, time, isNight) {
+  const x = 10 * TILE_SIZE;
+  const y = 2 * TILE_SIZE;
+  const w = 2 * TILE_SIZE;
+  const h = 2 * TILE_SIZE;
+  const cx = x + w / 2;
+
+  // Zemin gölgesi
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.beginPath();
+  ctx.ellipse(cx + 4, y + h - 4, 38, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Taş kule gövdesi
+  ctx.fillStyle = "#d9cdb8";
+  ctx.beginPath();
+  ctx.moveTo(x + 14, y + h - 4);
+  ctx.lineTo(x + 24, y + 26);
+  ctx.lineTo(x + w - 24, y + 26);
+  ctx.lineTo(x + w - 14, y + h - 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#7a6855";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Koni çatı
+  ctx.fillStyle = "#9c3c2e";
+  ctx.beginPath();
+  ctx.moveTo(x + 18, y + 30);
+  ctx.lineTo(cx, y + 4);
+  ctx.lineTo(x + w - 18, y + 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#5c1f16";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Kemerli atölye kapısı
+  ctx.fillStyle = "#6e4222";
+  ctx.beginPath();
+  ctx.roundRect(cx - 12, y + h - 32, 24, 28, [10, 10, 0, 0]);
+  ctx.fill();
+  if (isNight) {
+    ctx.fillStyle = "#ffe074";
+    ctx.fillRect(cx - 5, y + h - 46, 10, 9);
+  }
+
+  // Dönen değirmen kanatları
+  ctx.save();
+  ctx.translate(cx, y + 28);
+  ctx.rotate(time * 0.9);
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = "#7a4a24";
+    ctx.fillRect(-2, 0, 4, 34);
+    ctx.fillStyle = "rgba(247, 236, 212, 0.9)";
+    ctx.fillRect(2, 8, 9, 24);
+    ctx.strokeStyle = "#7a4a24";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(2, 8, 9, 24);
+  }
+  ctx.fillStyle = "#5c3518";
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Tabela
+  ctx.fillStyle = "#4d2c19";
+  ctx.fillRect(cx - 28, y + h - 18, 56, 15);
+  ctx.fillStyle = "#fff5d6";
+  ctx.font = "bold 10px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("ATÖLYE", cx, y + h - 7);
+}
+
+function drawMinimap(ctx, canvasWidth, canvasHeight, state, time, activeTiles, zoneId) {
+  if (canvasWidth < 720) return;
+  const scale = 5;
+  const mw = MAP_COLS * scale;
+  const mh = MAP_ROWS * scale;
+  const mx = canvasWidth - mw - 14;
+  const my = canvasHeight - mh - 14;
+  const unlockedSet = new Set(state.unlockedParcels || ["p_start"]);
+  const zoneInfo = ZONES[zoneId] || ZONES.farm;
+
+  ctx.save();
+  // Ahşap çerçeve
+  ctx.fillStyle = "rgba(54, 34, 20, 0.88)";
+  ctx.beginPath();
+  ctx.roundRect(mx - 5, my - 22, mw + 10, mh + 27, 10);
+  ctx.fill();
+  ctx.strokeStyle = "#b58958";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#f7e6c4";
+  ctx.font = "bold 10px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(`${zoneInfo.emoji} ${zoneInfo.ad}`, mx + 2, my - 8);
+
+  for (let r = 0; r < MAP_ROWS; r++) {
+    for (let c = 0; c < MAP_COLS; c++) {
+      const tile = activeTiles[r][c];
+      let col = "#63a849";
+      if (tile.type === "water") col = "#3895d3";
+      else if (tile.type === "sand") col = "#e6ce95";
+      else if (tile.type === "pier") col = "#a6703c";
+      else if (tile.type === "path") col = "#d4bd96";
+      else if (tile.type === "tree") col = "#2a632e";
+      else if (tile.type === "house" || tile.type === "house_door") col = "#b54236";
+      else if (tile.type === "shop") col = "#d94f3d";
+      else if (tile.type === "mill") col = "#e0d2ba";
+      else if (tile.type === "mine") col = "#59544e";
+      else if (tile.type === "fountain") col = "#5ce1e6";
+      else if (tile.type.startsWith("gate_")) col = "#ffe042";
+      else if (tile.type === "fence") col = "#7a4c24";
+      else if (tile.type === "soil") {
+        const p = getParcelAt(r, c);
+        const open = !p || unlockedSet.has(p.id);
+        col = !open ? "#52803c" : tile.tilled ? "#7d4f2a" : "#bd9666";
+      }
+      ctx.fillStyle = col;
+      ctx.fillRect(mx + c * scale, my + r * scale, scale, scale);
+    }
+  }
+
+  // Hayvanlar & Komşular (sadece Bereket Vadisi'nde)
+  if (zoneId === "farm") {
+    ctx.fillStyle = "#ffffff";
+    for (const a of state.animals || []) {
+      ctx.fillRect(mx + (a.x / TILE_SIZE) * scale - 1, my + (a.y / TILE_SIZE) * scale - 1, 3, 3);
+    }
+
+    for (const npc of state.npcs || []) {
+      const hasReq = Boolean(npc.request && !npc.request.completed);
+      ctx.fillStyle = hasReq && Math.sin(time * 7) > 0 ? "#ffe042" : "#ff85a2";
+      ctx.beginPath();
+      ctx.arc(mx + (npc.x / TILE_SIZE) * scale, my + (npc.y / TILE_SIZE) * scale, hasReq ? 3.2 : 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Çiftlik köpeği
+  if (state.pet) {
+    ctx.fillStyle = "#f29d38";
+    ctx.fillRect(
+      mx + (state.pet.x / TILE_SIZE) * scale - 1.5,
+      my + (state.pet.y / TILE_SIZE) * scale - 1.5,
+      3,
+      3
+    );
+  }
+
+  // Oyuncu
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#c83e37";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(mx + (state.player.x / TILE_SIZE) * scale, my + (state.player.y / TILE_SIZE) * scale, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawShop(ctx) {
+  const x = 13 * TILE_SIZE;
+  const y = 2 * TILE_SIZE;
+  const w = 4 * TILE_SIZE;
+  const h = 2 * TILE_SIZE;
+
+  // Zemin gölgesi
+  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+  ctx.fillRect(x + 4, y + h - 4, w - 4, 10);
+
+  // Arka karanlık iç alan
+  ctx.fillStyle = "#4a2c18";
+  ctx.fillRect(x + 8, y + 32, w - 16, 26);
+
+  // Ahşap tezgah gövdesi (dikey tahta dokulu)
+  ctx.fillStyle = "#a66c3b";
+  ctx.fillRect(x + 6, y + 54, w - 12, h - 56);
+  ctx.strokeStyle = "rgba(65, 36, 15, 0.35)";
+  ctx.lineWidth = 1.5;
+  for (let px = x + 18; px < x + w - 10; px += 14) {
+    ctx.beginPath();
+    ctx.moveTo(px, y + 54);
+    ctx.lineTo(px, y + h - 2);
+    ctx.stroke();
+  }
+  // Tezgah üst tablası
+  ctx.fillStyle = "#c98f55";
+  ctx.fillRect(x + 3, y + 50, w - 6, 8);
+  ctx.strokeStyle = "#5c3618";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 6, y + 54, w - 12, h - 56);
+  ctx.strokeRect(x + 3, y + 50, w - 6, 8);
+
+  // Tezgah üstü renkli meyve/sebze kasaları
+  const crates = [
+    { cx: x + 16, col: "#e03e36" }, // Domates
+    { cx: x + 52, col: "#f28123" }, // Havuç
+    { cx: x + 88, col: "#e8c454" }, // Buğday/Kavun
+    { cx: x + 124, col: "#e83b64" }, // Çilek
+    { cx: x + 156, col: "#67b854" }, // Yeşillik
+  ];
+  for (const cr of crates) {
+    ctx.fillStyle = "#7a4a24";
+    ctx.fillRect(cr.cx, y + 39, 26, 13);
+    ctx.fillStyle = cr.col;
+    ctx.beginPath();
+    ctx.arc(cr.cx + 7, y + 41, 4.5, 0, Math.PI * 2);
+    ctx.arc(cr.cx + 14, y + 39, 4.5, 0, Math.PI * 2);
+    ctx.arc(cr.cx + 20, y + 41, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Ön destek direkleri
+  ctx.fillStyle = "#6e4222";
+  ctx.fillRect(x + 6, y + 30, 7, 24);
+  ctx.fillRect(x + w - 13, y + 30, 7, 24);
+
+  // Tente altı gölgesi
+  ctx.fillStyle = "rgba(0,0,0,0.2)";
+  ctx.fillRect(x + 2, y + 34, w - 4, 5);
+
+  // Çizgili ve dalgalı uçlu kumaş tente
+  const stripes = 8;
+  const sw = w / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? "#c4352d" : "#f7edd8";
+    ctx.fillRect(x + i * sw, y + 6, sw, 26);
+    ctx.beginPath();
+    ctx.arc(x + i * sw + sw / 2, y + 32, sw / 2, 0, Math.PI);
+    ctx.fill();
+  }
+  ctx.strokeStyle = "#5c251c";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y + 6, w, 26);
+
+  // Ahşap tabela
+  ctx.fillStyle = "#4d2c19";
+  ctx.fillRect(x + 36, y + 66, w - 72, 20);
+  ctx.strokeStyle = "#c98f55";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + 36, y + 66, w - 72, 20);
+  ctx.fillStyle = "#fff5d6";
+  ctx.font = "bold 11.5px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("PAZAR & TOHUM", x + w / 2, y + 80);
+}
+
+function drawMineEntrance(ctx, time, isNight) {
+  const x = 18 * TILE_SIZE;
+  const y = 2 * TILE_SIZE;
+  const w = 2 * TILE_SIZE;
+  const h = 2 * TILE_SIZE;
+
+  // Zemin gölgesi
+  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, y + h - 4, w * 0.48, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Kaya tepesi
+  ctx.fillStyle = "#6c6760";
+  ctx.beginPath();
+  ctx.moveTo(x + 4, y + h - 6);
+  ctx.quadraticCurveTo(x + 6, y + 6, x + w / 2, y + 4);
+  ctx.quadraticCurveTo(x + w - 6, y + 6, x + w - 4, y + h - 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#45413c";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Kaya ışık vurgusu
+  ctx.fillStyle = "#857f77";
+  ctx.beginPath();
+  ctx.ellipse(x + 30, y + 22, 14, 7, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(x + 66, y + 26, 12, 6, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Karanlık mağara ağzı
+  ctx.fillStyle = "#1c1816";
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + h - 18, 22, Math.PI, 0);
+  ctx.lineTo(x + w / 2 + 22, y + h - 6);
+  ctx.lineTo(x + w / 2 - 22, y + h - 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Ahşap destek direkleri ve üst kiriş
+  ctx.fillStyle = "#7d4c24";
+  ctx.fillRect(x + 22, y + 44, 7, 46);
+  ctx.fillRect(x + w - 29, y + 44, 7, 46);
+  ctx.fillStyle = "#965e30";
+  ctx.fillRect(x + 18, y + 40, w - 36, 8);
+  ctx.strokeStyle = "#472911";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + 18, y + 40, w - 36, 8);
+
+  // Minik maden rayları
+  ctx.strokeStyle = "#7a7a82";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + 40, y + h - 16);
+  ctx.lineTo(x + 40, y + h + 2);
+  ctx.moveTo(x + 56, y + h - 16);
+  ctx.lineTo(x + 56, y + h + 2);
+  ctx.stroke();
+
+  // Asılı parlayan maden feneri
+  const flicker = 0.85 + Math.sin(time * 9) * 0.15;
+  ctx.fillStyle = isNight ? `rgba(255, 224, 102, ${flicker})` : "#ffd24d";
+  ctx.beginPath();
+  ctx.arc(x + 25, y + 54, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tabela
+  ctx.fillStyle = "#4a2c18";
+  ctx.fillRect(x + 20, y + 24, w - 40, 15);
+  ctx.fillStyle = "#ffe9a8";
+  ctx.font = "bold 9.5px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("MADEN ⛏️", x + w / 2, y + 35);
+}
+
+function drawBeehive(ctx, x, y, hasHoney, time) {
+  ctx.fillStyle = "rgba(0,0,0,0.2)";
+  ctx.beginPath();
+  ctx.ellipse(x + 24, y + 39, 13, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ahşap ayaklar & kovan gövdesi
+  ctx.fillStyle = "#6e4222";
+  ctx.fillRect(x + 14, y + 32, 4, 8);
+  ctx.fillRect(x + 30, y + 32, 4, 8);
+
+  ctx.fillStyle = "#e0a93b";
+  ctx.beginPath();
+  ctx.roundRect(x + 11, y + 14, 26, 20, 4);
+  ctx.fill();
+  ctx.strokeStyle = "#7a4c0b";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Kovan yatay çizgileri ve giriş deliği
+  ctx.fillStyle = "#b57e1d";
+  ctx.fillRect(x + 12, y + 20, 24, 2);
+  ctx.fillRect(x + 12, y + 27, 24, 2);
+  ctx.fillStyle = "#3a2104";
+  ctx.beginPath();
+  ctx.arc(x + 24, y + 25, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Üçgen kovan çatısı
+  ctx.fillStyle = "#8c5327";
+  ctx.beginPath();
+  ctx.moveTo(x + 8, y + 16);
+  ctx.lineTo(x + 24, y + 5);
+  ctx.lineTo(x + 40, y + 16);
+  ctx.closePath();
+  ctx.fill();
+
+  // Etrafında uçuşan 2 minik arı
+  for (let i = 0; i < 2; i++) {
+    const bx = x + 24 + Math.cos(time * 4.5 + i * 3.1) * 14;
+    const by = y + 16 + Math.sin(time * 6 + i * 2.4) * 7;
+    ctx.fillStyle = "#ffd93b";
+    ctx.beginPath();
+    ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#222";
+    ctx.fillRect(bx - 1, by - 1, 1.4, 2);
+  }
+
+  if (hasHoney) {
+    const floatY = Math.sin(time * 4.2) * 2.5;
+    ctx.font = "14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🍯", x + 24, y + 4 + floatY);
+  }
+}
+
+function drawForageItem(ctx, x, y, forageId, time) {
+  const pulse = Math.sin(time * 3.5 + x * 0.1) * 1.2;
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  ctx.beginPath();
+  ctx.ellipse(x + 24, y + 36, 10, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (forageId === "bogurtlen") {
+    ctx.fillStyle = "#2e7332";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 26, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#5b3b96";
+    [
+      [19, 25],
+      [28, 24],
+      [23, 30],
+    ].forEach(([dx, dy]) => {
+      ctx.beginPath();
+      ctx.arc(x + dx, y + dy + pulse * 0.4, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (forageId === "mantar") {
+    ctx.fillStyle = "#f2e6d0";
+    ctx.fillRect(x + 20, y + 24, 8, 12);
+    ctx.fillStyle = "#d93b32";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 24 + pulse * 0.4, 11, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = "#fff7e6";
+    ctx.beginPath();
+    ctx.arc(x + 19, y + 19 + pulse * 0.4, 2.2, 0, Math.PI * 2);
+    ctx.arc(x + 27, y + 18 + pulse * 0.4, 2, 0, Math.PI * 2);
+    ctx.arc(x + 24, y + 15 + pulse * 0.4, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (forageId === "truf") {
+    ctx.fillStyle = "#4d321c";
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 27 + pulse * 0.3, 10, 8, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#6e492b";
+    ctx.beginPath();
+    ctx.ellipse(x + 21, y + 24 + pulse * 0.3, 5, 3.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffe066";
+    ctx.fillRect(x + 31, y + 16, 2, 6);
+    ctx.fillRect(x + 29, y + 18, 6, 2);
+  } else if (forageId === "sifali_ot") {
+    ctx.fillStyle = "#2b7a3d";
+    ctx.beginPath();
+    ctx.ellipse(x + 17, y + 27, 8, 4, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(x + 31, y + 27, 8, 4, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#8cf062";
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 21 + pulse * 0.4, 5, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff4a3";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 15 + pulse * 0.4, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (forageId === "inci") {
+    ctx.fillStyle = "#b89cb0";
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 28, 12, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e6d4e0";
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 24, 10, 6, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = "#fffdf7";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 26 + pulse * 0.3, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#9be5ff";
+    ctx.beginPath();
+    ctx.arc(x + 22.5, y + 24.5 + pulse * 0.3, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (forageId === "denizyildizi") {
+    ctx.fillStyle = "#f28530";
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+      const a2 = a + Math.PI / 5;
+      const px = x + 24 + Math.cos(a) * 11;
+      const py = y + 25 + Math.sin(a) * 11 + pulse * 0.3;
+      const ix = x + 24 + Math.cos(a2) * 4.5;
+      const iy = y + 25 + Math.sin(a2) * 4.5 + pulse * 0.3;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+      ctx.lineTo(ix, iy);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (forageId === "mercan") {
+    ctx.strokeStyle = "#e6495c";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x + 24, y + 34);
+    ctx.lineTo(x + 24, y + 17 + pulse * 0.3);
+    ctx.moveTo(x + 24, y + 27);
+    ctx.lineTo(x + 15, y + 19 + pulse * 0.3);
+    ctx.moveTo(x + 24, y + 25);
+    ctx.lineTo(x + 33, y + 18 + pulse * 0.3);
+    ctx.stroke();
+  } else {
+    // Vadi çiçeği
+    ctx.fillStyle = "#3a8f3d";
+    ctx.fillRect(x + 22.5, y + 24, 3, 12);
+    ctx.fillStyle = "#ffe066";
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5;
+      ctx.beginPath();
+      ctx.arc(x + 24 + Math.cos(a) * 6, y + 20 + Math.sin(a) * 6 + pulse * 0.4, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#e07a24";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 20 + pulse * 0.4, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawDog(ctx, pet, time, playerNear) {
+  const moving = Math.hypot(pet.vx || 0, pet.vy || 0) > 4;
+  const bob = moving ? Math.abs(Math.sin(time * 11)) * 2.2 : 0;
+  const x = pet.x;
+  const y = pet.y - bob;
+
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(pet.x, pet.y + 11, 12, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sallanan kuyruk
+  const wag = Math.sin(time * (pet.pettedToday ? 16 : 9)) * 4;
+  ctx.strokeStyle = "#b57435";
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y + 1);
+  ctx.lineTo(x - 16, y - 6 + wag * 0.5);
+  ctx.stroke();
+
+  // Gövde & bacaklar
+  ctx.fillStyle = "#c9853e";
+  ctx.fillRect(x - 8, y + 5, 3.5, 7);
+  ctx.fillRect(x + 4, y + 5, 3.5, 7);
+  ctx.beginPath();
+  ctx.roundRect(x - 11, y - 5, 21, 12, 5);
+  ctx.fill();
+
+  // Kırmızı tasma
+  ctx.fillStyle = "#d93b32";
+  ctx.fillRect(x + 5, y - 4, 4, 9);
+
+  // Kafa & kulaklar
+  ctx.fillStyle = "#d6934b";
+  ctx.beginPath();
+  ctx.arc(x + 11, y - 4, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#7a471d";
+  ctx.beginPath();
+  ctx.ellipse(x + 7, y - 6, 3, 5.5, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Göz & burun
+  ctx.fillStyle = "#222";
+  ctx.fillRect(x + 12, y - 6, 2, 2);
+  ctx.beginPath();
+  ctx.arc(x + 18, y - 3, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (playerNear) {
+    ctx.fillStyle = "rgba(24, 18, 14, 0.82)";
+    ctx.beginPath();
+    ctx.roundRect(x - 42, y - 34, 84, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = "#fff6d6";
+    ctx.font = "bold 10.5px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(pet.pettedToday ? "🐾 Karabaş ❤️" : "[E] Karabaş'ı Sev", x, y - 20);
+  } else if (!pet.pettedToday) {
+    const floatY = Math.sin(time * 4) * 2;
+    ctx.font = "12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🐾", x + 6, y - 15 + floatY);
+  }
+}
+
+function drawWishingFountain(ctx, time, wishedToday) {
+  const x = 7 * TILE_SIZE;
+  const y = 5 * TILE_SIZE;
+  const w = 2 * TILE_SIZE;
+  const h = 2 * TILE_SIZE;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 28, 42, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Taş havuz dış çemberi
+  ctx.fillStyle = "#918c84";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 10, 38, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#59544d";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Berrak parlayan su havuzu
+  ctx.fillStyle = "#3db8e8";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 8, 30, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Merkez taş sütun + fıskiye suyu
+  ctx.fillStyle = "#aba69e";
+  ctx.fillRect(cx - 7, cy - 16, 14, 24);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 16, 12, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Zıplayan su damlaları
+  const jet = Math.sin(time * 7) * 3;
+  ctx.fillStyle = wishedToday ? "#9be5ff" : "#ffe67a";
+  ctx.beginPath();
+  ctx.arc(cx, cy - 23 + jet * 0.5, 4.5, 0, Math.PI * 2);
+  ctx.arc(cx - 10, cy - 12 + Math.abs(jet), 2.5, 0, Math.PI * 2);
+  ctx.arc(cx + 10, cy - 12 + Math.abs(jet), 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#3a2514";
+  ctx.font = "bold 9.5px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("DİLEK ÇEŞMESİ", cx, y + h - 2);
+}
+
+function drawValleyGate(ctx, x, y, w, h, label, time) {
+  // Ahşap vadi geçiş kemeri & parlayan fenerler
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.fillRect(x + 2, y + h - 8, w - 4, 8);
+
+  // Sol/sağ veya üst/alt ahşap sütunlar
+  ctx.fillStyle = "#6e411e";
+  ctx.fillRect(x + 4, y + 4, 10, h - 8);
+  ctx.fillRect(x + w - 14, y + 4, 10, h - 8);
+  ctx.fillStyle = "#965e30";
+  ctx.fillRect(x + 2, y + 4, w - 4, 12);
+  ctx.strokeStyle = "#452610";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 2, y + 4, w - 4, 12);
+
+  // Parlayan geçiş fenerleri
+  const glow = 0.75 + Math.sin(time * 5) * 0.25;
+  ctx.fillStyle = `rgba(255, 224, 90, ${glow})`;
+  ctx.beginPath();
+  ctx.arc(x + 9, y + 18, 4.5, 0, Math.PI * 2);
+  ctx.arc(x + w - 9, y + 18, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Vadi tabelası (ekran/harita kenarından kırpılmaması için hizalanır)
+  const cx = Math.max(70, Math.min(MAP_COLS * TILE_SIZE - 70, x + w / 2));
+  const cy = Math.max(18, Math.min(MAP_ROWS * TILE_SIZE - 18, y + h / 2 + 4));
+  ctx.fillStyle = "rgba(42, 24, 12, 0.9)";
+  ctx.beginPath();
+  ctx.roundRect(cx - 64, cy - 11, 128, 22, 8);
+  ctx.fill();
+  ctx.strokeStyle = "#e0b05c";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = "#fff5d6";
+  ctx.font = "bold 10.5px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(label, cx, cy + 4);
+}
+
+function drawShippingBin(ctx) {
+  const x = 8 * TILE_SIZE;
+  const y = 5 * TILE_SIZE;
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.fillRect(x + 7, y + 38, 38, 7);
+  ctx.fillStyle = "#8a562a";
+  ctx.fillRect(x + 5, y + 10, 38, 32);
+  ctx.fillStyle = "#b07640";
+  ctx.fillRect(x + 3, y + 6, 42, 10);
+  ctx.strokeStyle = "#4f2f14";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 5, y + 10, 38, 32);
+  ctx.strokeRect(x + 3, y + 6, 42, 10);
+  ctx.fillStyle = "#f4ce42";
+  ctx.fillRect(x + 21, y + 19, 6, 6);
+}
+
+function drawAnimal(ctx, animal, time) {
+  const bob = Math.abs(Math.sin(time * 5 + animal.x * 0.1)) * 2.5;
+  const x = animal.x;
+  const y = animal.y - bob;
+
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(animal.x, animal.y + 12, animal.type === "inek" ? 17 : 10, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (animal.type === "tavuk") {
+    ctx.fillStyle = "#fffaf0";
+    ctx.beginPath();
+    ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(90,70,50,0.25)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#e03e36";
+    ctx.beginPath();
+    ctx.arc(x + 2, y - 10, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f2a922";
+    ctx.fillRect(x + 8, y - 3, 5, 4);
+    ctx.fillStyle = "#222";
+    ctx.fillRect(x + 4, y - 4, 2, 2);
+  } else if (animal.type === "koyun") {
+    // Yumuşak yün bulutu koyun
+    ctx.fillStyle = "#f7f3eb";
+    ctx.beginPath();
+    ctx.arc(x - 6, y, 9, 0, Math.PI * 2);
+    ctx.arc(x + 4, y, 9, 0, Math.PI * 2);
+    ctx.arc(x - 1, y - 5, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(90,80,70,0.22)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Sevimli koyu kafa & kulaklar
+    ctx.fillStyle = "#3a322d";
+    ctx.beginPath();
+    ctx.arc(x + 12, y - 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(x + 13, y - 4, 2, 2);
+  } else {
+    ctx.fillStyle = "#faf6f0";
+    ctx.beginPath();
+    ctx.roundRect(x - 16, y - 10, 32, 20, 8);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(60,45,35,0.25)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#3b2f2f";
+    ctx.beginPath();
+    ctx.arc(x - 6, y - 2, 6, 0, Math.PI * 2);
+    ctx.arc(x + 7, y + 3, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f2b8c6";
+    ctx.fillRect(x + 11, y - 3, 7, 8);
+    ctx.fillStyle = "#222";
+    ctx.fillRect(x + 10, y - 6, 2, 2);
+  }
+
+  if (animal.hasProduct) {
+    const floatY = Math.sin(time * 4) * 3;
+    ctx.font = "15px sans-serif";
+    ctx.textAlign = "center";
+    const prodIcon = animal.type === "tavuk" ? "🥚" : animal.type === "koyun" ? "🧶" : "🥛";
+    ctx.fillText(prodIcon, x, y - 18 + floatY);
+  }
+}
+
+function drawNpc(ctx, npc, time, playerNear) {
+  const def = NPC_DEFS.find((d) => d.id === npc.id);
+  if (!def) return;
+
+  const moving = Math.hypot(npc.vx || 0, npc.vy || 0) > 2;
+  const bob = moving ? Math.abs(Math.sin(time * 9 + npc.x * 0.05)) * 2 : 0;
+  const x = npc.x;
+  const y = npc.y - bob;
+
+  // Zemin gölgesi
+  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+  ctx.beginPath();
+  ctx.ellipse(npc.x, npc.y + 15, 12, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ayaklar
+  ctx.fillStyle = "#3b2c20";
+  ctx.fillRect(x - 6, y + 7, 4.5, 8);
+  ctx.fillRect(x + 1.5, y + 7, 4.5, 8);
+
+  // Kıyafet & önlük
+  ctx.fillStyle = def.kiyafetRenk;
+  ctx.beginPath();
+  ctx.roundRect(x - 10, y - 6, 20, 15, 5);
+  ctx.fill();
+  ctx.fillStyle = def.onlukRenk;
+  ctx.fillRect(x - 6, y - 2, 12, 10);
+
+  // Yüz
+  ctx.fillStyle = "#f7cfa4";
+  ctx.beginPath();
+  ctx.arc(x, y - 13, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Gözler
+  ctx.fillStyle = "#222";
+  ctx.fillRect(x - 3.5, y - 13, 2, 2.2);
+  ctx.fillRect(x + 1.5, y - 13, 2, 2.2);
+
+  // Saç
+  ctx.fillStyle = def.sacRenk;
+  ctx.beginPath();
+  ctx.arc(x, y - 16, 8.5, Math.PI, 0);
+  ctx.fill();
+  ctx.fillRect(x - 8.5, y - 17, 17, 3);
+
+  // İsim etiketi
+  ctx.fillStyle = "rgba(28, 20, 14, 0.72)";
+  ctx.beginPath();
+  ctx.roundRect(x - 36, y + 18, 72, 16, 8);
+  ctx.fill();
+  ctx.fillStyle = "#fff7df";
+  ctx.font = "bold 10px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(def.ad, x, y + 29);
+
+  // Aktif komşu isteği varsa zıplayan altın ünlem balonu
+  const hasActiveRequest = Boolean(npc.request && !npc.request.completed);
+  if (hasActiveRequest) {
+    const bounce = Math.sin(time * 5.5) * 3.5;
+    ctx.fillStyle = "#ffd94a";
+    ctx.strokeStyle = "#6b3e1f";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y - 34 + bounce, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#5c2409";
+    ctx.font = "900 14px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("!", x, y - 29 + bounce);
+  } else if (playerNear) {
+    ctx.fillStyle = "rgba(24, 18, 14, 0.84)";
+    ctx.beginPath();
+    ctx.roundRect(x - 42, y - 42, 84, 21, 10);
+    ctx.fill();
+    ctx.fillStyle = "#fff6d6";
+    ctx.font = "bold 11px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("[E] Konuş", x, y - 28);
+  }
+}
+
+function drawPlayer(ctx, player, time) {
+  const walking = player.step > 0;
+  const bob = walking ? Math.abs(Math.sin(time * 12)) * 2.5 : 0;
+  const x = player.x;
+  const y = player.y - bob;
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+  ctx.beginPath();
+  ctx.ellipse(player.x, player.y + 15, 13, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const legOffset = walking ? Math.sin(time * 12) * 3 : 0;
+  ctx.fillStyle = "#34495e";
+  ctx.fillRect(x - 7, y + 6 + legOffset, 5, 9);
+  ctx.fillRect(x + 2, y + 6 - legOffset, 5, 9);
+
+  ctx.fillStyle = "#2e6da4";
+  ctx.beginPath();
+  ctx.roundRect(x - 10, y - 6, 20, 15, 5);
+  ctx.fill();
+  ctx.fillStyle = "#d9534f";
+  ctx.fillRect(x - 8, y - 6, 16, 5);
+
+  ctx.fillStyle = "#f7cfa4";
+  ctx.beginPath();
+  ctx.arc(x, y - 13, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#222";
+  if (player.dir === "down") {
+    ctx.fillRect(x - 4, y - 13, 2, 2.5);
+    ctx.fillRect(x + 2, y - 13, 2, 2.5);
+  } else if (player.dir === "left") {
+    ctx.fillRect(x - 6, y - 13, 2, 2.5);
+  } else if (player.dir === "right") {
+    ctx.fillRect(x + 4, y - 13, 2, 2.5);
+  }
+
+  ctx.fillStyle = "#e8be5a";
+  ctx.beginPath();
+  ctx.ellipse(x, y - 20, 14, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#d6a43e";
+  ctx.beginPath();
+  ctx.arc(x, y - 22, 8, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = "#a63a2e";
+  ctx.fillRect(x - 8, y - 22, 16, 2.5);
+}
+
+export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, particles, time) {
+  const season = SEASONS[state.seasonIndex] || SEASONS[0];
+  const zoneId = state.currentZone || "farm";
+  const activeTiles =
+    zoneId === "forest"
+      ? state.forestTiles || state.tiles
+      : zoneId === "beach"
+        ? state.beachTiles || state.tiles
+        : state.tiles;
+  const atlas = getTextureAtlas();
+  const grassTextures = atlas.grass[season.id] || atlas.grass.ilkbahar;
+  const unlockedSet = new Set(state.unlockedParcels || ["p_start"]);
+  const worldW = MAP_COLS * TILE_SIZE;
+  const worldH = MAP_ROWS * TILE_SIZE;
+
+  const camX = Math.max(0, Math.min(worldW - canvasWidth, state.player.x - canvasWidth / 2));
+  const camY = Math.max(0, Math.min(worldH - canvasHeight, state.player.y - canvasHeight / 2));
+
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+  ctx.save();
+  ctx.translate(-Math.round(camX), -Math.round(camY));
+
+  const startCol = Math.max(0, Math.floor(camX / TILE_SIZE) - 1);
+  const endCol = Math.min(MAP_COLS - 1, Math.ceil((camX + canvasWidth) / TILE_SIZE) + 1);
+  const startRow = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
+  const endRow = Math.min(MAP_ROWS - 1, Math.ceil((camY + canvasHeight) / TILE_SIZE) + 1);
+
+  const isWaterLike = (rr, cc) => {
+    const t = activeTiles[rr]?.[cc]?.type;
+    return t === "water" || t === "pier";
+  };
+
+  // 1. Zemin, taş yol, kumsal, tarla, kıyılı gölet, çitler (Pre-baked GPU hızlandırmalı dokular)
+  for (let r = startRow; r <= endRow; r++) {
+    for (let c = startCol; c <= endCol; c++) {
+      const tile = activeTiles[r][c];
+      const x = c * TILE_SIZE;
+      const y = r * TILE_SIZE;
+      const vIdx = (r * 7 + c * 13) & 3;
+      const v2 = (r + c) & 1;
+
+      if (tile.type === "sand" || (zoneId === "beach" && tile.type !== "water")) {
+        ctx.drawImage(atlas.sand[v2], x, y);
+      } else {
+        ctx.drawImage(grassTextures[vIdx], x, y);
+      }
+
+      if (tile.type === "path" || tile.type.startsWith("gate_")) {
+        ctx.drawImage(atlas.path[v2], x, y);
+      } else if (tile.type === "soil") {
+        const parcel = getParcelAt(r, c);
+        const isUnlocked = !parcel || unlockedSet.has(parcel.id);
+
+        if (!isUnlocked) {
+          ctx.drawImage(atlas.soilWild[v2], x, y);
+        } else {
+          ctx.drawImage(atlas.soilRaw[v2], x, y);
+          if (tile.tilled) {
+            ctx.drawImage(tile.watered ? atlas.soilTilledWet : atlas.soilTilledDry, x, y);
+          }
+          if (tile.sprinkler) {
+            drawSprinkler(ctx, x, y, time);
+          }
+          if (tile.beehive) {
+            drawBeehive(ctx, x, y, tile.hasHoney, time);
+          }
+          if (tile.crop) {
+            drawCrop(ctx, x, y, tile.crop, time);
+          }
+        }
+      } else if (tile.type === "pasture") {
+        ctx.drawImage(atlas.pasture[v2], x, y);
+      } else if (tile.type === "fence") {
+        drawFenceTile(ctx, state.tiles, r, c, x, y);
+      } else if (tile.type === "pier") {
+        // Gölet üstüne uzanan gölgeli ahşap balıkçı iskelesi
+        ctx.fillStyle = "#2274b0";
+        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+        ctx.fillStyle = "rgba(8, 30, 52, 0.35)";
+        ctx.fillRect(x, y + 36, TILE_SIZE, 8);
+        // Kazıklar
+        ctx.fillStyle = "#4d2c15";
+        ctx.fillRect(x + 4, y + 34, 6, 12);
+        ctx.fillRect(x + TILE_SIZE - 10, y + 34, 6, 12);
+        // Ahşap döşeme tahtaları
+        const plankGrad = ctx.createLinearGradient(x, y + 8, x, y + 38);
+        plankGrad.addColorStop(0, "#ba8048");
+        plankGrad.addColorStop(1, "#8f5c2e");
+        ctx.fillStyle = plankGrad;
+        ctx.fillRect(x, y + 8, TILE_SIZE, 30);
+        ctx.strokeStyle = "#5c3618";
+        ctx.lineWidth = 1.5;
+        for (let px = x + 8; px < x + TILE_SIZE; px += 8) {
+          ctx.beginPath();
+          ctx.moveTo(px, y + 8);
+          ctx.lineTo(px, y + 38);
+          ctx.stroke();
+        }
+        ctx.strokeRect(x, y + 8, TILE_SIZE, 30);
+        if (c === 22) {
+          ctx.fillStyle = "#5c3618";
+          ctx.fillRect(x + 36, y + 2, 4, 14);
+          ctx.fillStyle = "#ffe066";
+          ctx.beginPath();
+          ctx.arc(x + 38, y + 4, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (tile.type === "water") {
+        // Gerçekçi derinlikli gölet suyu + otomatik kum/çakıl kıyı şeridi
+        const wGrad = ctx.createLinearGradient(x, y, x, y + TILE_SIZE);
+        wGrad.addColorStop(0, "#2c89c9");
+        wGrad.addColorStop(1, "#1e6fa8");
+        ctx.fillStyle = wGrad;
+        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+        // Otomatik doğal kıyı şeridi (su olmayan kenarlara kum/köpük)
+        const shoreSand = "#cfb88e";
+        const shoreFoam = "rgba(225, 245, 255, 0.42)";
+        if (!isWaterLike(r - 1, c)) {
+          ctx.fillStyle = shoreSand;
+          ctx.fillRect(x, y, TILE_SIZE, 5);
+          ctx.fillStyle = shoreFoam;
+          ctx.fillRect(x, y + 5, TILE_SIZE, 2.5);
+        }
+        if (!isWaterLike(r + 1, c)) {
+          ctx.fillStyle = shoreSand;
+          ctx.fillRect(x, y + TILE_SIZE - 5, TILE_SIZE, 5);
+          ctx.fillStyle = shoreFoam;
+          ctx.fillRect(x, y + TILE_SIZE - 7.5, TILE_SIZE, 2.5);
+        }
+        if (!isWaterLike(r, c - 1)) {
+          ctx.fillStyle = shoreSand;
+          ctx.fillRect(x, y, 5, TILE_SIZE);
+          ctx.fillStyle = shoreFoam;
+          ctx.fillRect(x + 5, y, 2.5, TILE_SIZE);
+        }
+        if (!isWaterLike(r, c + 1)) {
+          ctx.fillStyle = shoreSand;
+          ctx.fillRect(x + TILE_SIZE - 5, y, 5, TILE_SIZE);
+          ctx.fillStyle = shoreFoam;
+          ctx.fillRect(x + TILE_SIZE - 7.5, y, 2.5, TILE_SIZE);
+        }
+
+        // Hareketli güneş parıltısı (specular shimmer)
+        const wave = Math.sin(time * 2.2 + c * 1.1 + r * 0.9) * 4.5;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
+        ctx.fillRect(x + 10 + wave, y + 15, 13, 2);
+        ctx.fillStyle = "rgba(180, 232, 255, 0.25)";
+        ctx.fillRect(x + 18 - wave, y + 32, 11, 2);
+
+        // Su altında yüzen sakin koi balığı gölgesi (belirli karelerde)
+        if (r === 15 && c === 24) {
+          const fx = x + 24 + Math.cos(time * 0.9) * 14;
+          const fy = y + 24 + Math.sin(time * 1.3) * 8;
+          ctx.fillStyle = "rgba(255, 145, 70, 0.45)";
+          ctx.beginPath();
+          ctx.ellipse(fx, fy, 6, 2.6, Math.atan2(Math.cos(time * 1.3), -Math.sin(time * 0.9)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Nilüfer yaprağı + pembe çiçeği
+        if ((r === 14 && c === 23) || (r === 16 && c === 25)) {
+          ctx.fillStyle = "rgba(10, 42, 68, 0.28)";
+          ctx.beginPath();
+          ctx.arc(x + 25, y + 26, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#348a40";
+          ctx.beginPath();
+          ctx.arc(x + 24, y + 24, 9, 0.3, Math.PI * 2 - 0.3);
+          ctx.lineTo(x + 24, y + 24);
+          ctx.fill();
+          ctx.fillStyle = "#ff9ebb";
+          ctx.beginPath();
+          ctx.arc(x + 24, y + 21, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffe066";
+          ctx.beginPath();
+          ctx.arc(x + 24, y + 21, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (tile.forage) {
+        drawForageItem(ctx, x, y, tile.forage, time);
+      } else if (tile.decor) {
+        ctx.fillStyle = "#2f732c";
+        ctx.fillRect(x + 17, y + 24, 2, 6);
+        ctx.fillRect(x + 29, y + 32, 2, 5);
+        ctx.fillStyle = tile.decor === "flower_yellow" ? "#ffe066" : "#ff99b8";
+        ctx.beginPath();
+        ctx.arc(x + 18, y + 22, 4, 0, Math.PI * 2);
+        ctx.arc(x + 30, y + 30, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 1b. Parsel sınırları ve kilitli arazi tabelaları (sadece Bereket Vadisi'nde)
+  if (zoneId === "farm") {
+    for (const parcel of LAND_PARCELS) {
+      const px = parcel.minCol * TILE_SIZE;
+      const py = parcel.minRow * TILE_SIZE;
+      const pw = (parcel.maxCol - parcel.minCol + 1) * TILE_SIZE;
+      const ph = (parcel.maxRow - parcel.minRow + 1) * TILE_SIZE;
+      const isUnlocked = unlockedSet.has(parcel.id);
+
+      if (!isUnlocked) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(92, 54, 24, 0.7)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 5]);
+        ctx.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
+        ctx.restore();
+
+        const cx = px + pw / 2;
+        const cy = py + ph / 2;
+        ctx.fillStyle = "#6e4222";
+        ctx.fillRect(cx - 3, cy + 10, 6, 16);
+        ctx.fillStyle = "rgba(247, 230, 196, 0.94)";
+        ctx.beginPath();
+        ctx.roundRect(cx - 66, cy - 18, 132, 34, 8);
+        ctx.fill();
+        ctx.strokeStyle = "#6b3e1f";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#362214";
+        ctx.font = "bold 11px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`🔒 ${parcel.ad}`, cx, cy - 3);
+        ctx.fillStyle = "#8a5209";
+        ctx.font = "bold 11.5px 'Segoe UI', sans-serif";
+        ctx.fillText(`${parcel.fiyat} 🪙  [E] Satın Al`, cx, cy + 11);
+      } else {
+        ctx.fillStyle = "#7a4b26";
+        ctx.fillRect(px - 2, py - 2, 6, 6);
+        ctx.fillRect(px + pw - 4, py - 2, 6, 6);
+        ctx.fillRect(px - 2, py + ph - 4, 6, 6);
+        ctx.fillRect(px + pw - 4, py + ph - 4, 6, 6);
+      }
+    }
+  }
+
+  // 2. Bölge Yapıları & Vadi Geçiş Kapıları
+  const isNight = state.minutes >= 1140;
+  if (zoneId === "farm") {
+    drawFarmhouse(ctx, time, isNight);
+    drawWindmill(ctx, time, isNight);
+    drawShop(ctx);
+    drawMineEntrance(ctx, time, isNight);
+    drawShippingBin(ctx);
+    drawValleyGate(ctx, 0, 9 * TILE_SIZE, TILE_SIZE, 2 * TILE_SIZE, "🌲 ZÜMRÜT ORMANI", time);
+    drawValleyGate(ctx, 13 * TILE_SIZE, 19 * TILE_SIZE, 2 * TILE_SIZE, TILE_SIZE, "🏖️ KUMSAL VADİSİ", time);
+  } else if (zoneId === "forest") {
+    drawWishingFountain(ctx, time, Boolean(state.wishedToday));
+    drawValleyGate(ctx, 29 * TILE_SIZE, 9 * TILE_SIZE, TILE_SIZE, 2 * TILE_SIZE, "🏡 BEREKET VADİSİ", time);
+  } else if (zoneId === "beach") {
+    drawValleyGate(ctx, 13 * TILE_SIZE, 0, 2 * TILE_SIZE, TILE_SIZE, "🏡 BEREKET VADİSİ", time);
+  }
+
+  // 3. Ağaçlar (Pre-baked 64x64 yüksek detaylı sprite'lar)
+  for (let r = startRow; r <= endRow; r++) {
+    for (let c = startCol; c <= endCol; c++) {
+      if (activeTiles[r][c].type === "tree") {
+        drawTree(ctx, c * TILE_SIZE, r * TILE_SIZE, time, season.id, r, c, atlas);
+      }
+    }
+  }
+
+  // 4. Hedef kare çerçevesi
+  if (targetTile && targetTile.r >= 0 && targetTile.r < MAP_ROWS && targetTile.c >= 0 && targetTile.c < MAP_COLS) {
+    ctx.strokeStyle = "rgba(255, 248, 175, 0.92)";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(
+      targetTile.c * TILE_SIZE + 2,
+      targetTile.r * TILE_SIZE + 2,
+      TILE_SIZE - 4,
+      TILE_SIZE - 4
+    );
+  }
+
+  // 5. Hayvanlar & Komşular (Bereket Vadisi'nde)
+  if (zoneId === "farm") {
+    for (const animal of state.animals) {
+      drawAnimal(ctx, animal, time);
+    }
+
+    for (const npc of state.npcs || []) {
+      const near = Math.hypot(npc.x - state.player.x, npc.y - state.player.y) < TILE_SIZE * 1.9;
+      drawNpc(ctx, npc, time, near);
+    }
+  }
+
+  // 5c. Çiftlik köpeği Karabaş (tüm vadilerde seninle gelir!)
+  if (state.pet) {
+    const nearDog = Math.hypot(state.pet.x - state.player.x, state.pet.y - state.player.y) < TILE_SIZE * 1.8;
+    drawDog(ctx, state.pet, time, nearDog);
+  }
+
+  // 6. Oyuncu
+  drawPlayer(ctx, state.player, time);
+
+  // 7. Etkileşim ipuçları
+  const pCol = Math.floor(state.player.x / TILE_SIZE);
+  const pRow = Math.floor(state.player.y / TILE_SIZE);
+  const drawHint = (cx, cy, label) => {
+    ctx.fillStyle = "rgba(24, 18, 14, 0.84)";
+    ctx.beginPath();
+    ctx.roundRect(cx - 66, cy - 14, 132, 24, 12);
+    ctx.fill();
+    ctx.fillStyle = "#fff6d6";
+    ctx.font = "bold 11px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(label, cx, cy + 2);
+  };
+
+  if (zoneId === "farm") {
+    if (Math.hypot(pCol - 5, pRow - 5.5) < 2) {
+      drawHint(5.5 * TILE_SIZE, 5.1 * TILE_SIZE, "[E] Uyu / Yeni Gün");
+    }
+    if (Math.hypot(pCol - 10.5, pRow - 4) < 2) {
+      drawHint(11 * TILE_SIZE, 3.8 * TILE_SIZE, "[E] Değirmen Atölyesi");
+    }
+    if (Math.hypot(pCol - 14.5, pRow - 4) < 2.2) {
+      drawHint(15 * TILE_SIZE, 3.8 * TILE_SIZE, "[E] Pazar & Dükkan");
+    }
+    if (Math.hypot(pCol - 18.5, pRow - 4) < 2.1) {
+      drawHint(19 * TILE_SIZE, 3.8 * TILE_SIZE, "[E] Vadi Madeni ⛏️");
+    }
+    if (Math.hypot(pCol - 8, pRow - 5.5) < 1.8) {
+      drawHint(8.5 * TILE_SIZE, 4.9 * TILE_SIZE, "[E] Sandığa At");
+    }
+    if (Math.hypot(pCol - 21.5, pRow - 15) < 2.1) {
+      drawHint(22 * TILE_SIZE, 14.4 * TILE_SIZE, "[E] Balık Tut 🎣");
+    }
+  } else if (zoneId === "forest") {
+    if (Math.hypot(pCol - 7.5, pRow - 6.5) < 2.3) {
+      drawHint(8 * TILE_SIZE, 5.1 * TILE_SIZE, "[E] Dilek Tut ⛲");
+    }
+  } else if (zoneId === "beach") {
+    if (pCol >= 12 && pCol <= 15 && pRow >= 11 && pRow <= 16) {
+      drawHint(14 * TILE_SIZE, 13.5 * TILE_SIZE, "[E] Okyanusta Balık Tut 🎣");
+    }
+  }
+
+  // 7b. Güneşli günde süzülen kelebekler (hafif 6 adet)
+  if (state.weather === "gunesli" && !isNight) {
+    for (let i = 0; i < 6; i++) {
+      const bx = ((i * 211 + time * (16 + i * 3)) % (worldW - 140)) + 70;
+      const by = ((i * 157) % (worldH - 160)) + 80 + Math.sin(time * 4 + i * 2) * 14;
+      const wing = Math.abs(Math.sin(time * 14 + i)) * 4 + 1;
+      ctx.fillStyle = i % 2 === 0 ? "#ffe066" : "#ff9ebb";
+      ctx.beginPath();
+      ctx.ellipse(bx - 2, by, wing, 2.5, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(bx + 2, by, wing, 2.5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 7c. Yumuşak süzülen bulut gölgeleri (hafif 3 adet)
+  if (state.weather !== "yagmurlu" && !isNight) {
+    ctx.fillStyle = "rgba(18, 32, 22, 0.065)";
+    for (let i = 0; i < 3; i++) {
+      const cx = ((i * 520 + time * 14) % (worldW + 320)) - 160;
+      const cy = 220 + i * 260;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 130, 52, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 7d. Mevsimsel uçuşan yapraklar / kar taneleri
+  if (season.id === "sonbahar" || season.id === "kis" || season.id === "ilkbahar") {
+    const count = season.id === "kis" ? 28 : 14;
+    for (let i = 0; i < count; i++) {
+      const sx = ((i * 137 + time * (season.id === "kis" ? 22 : 34)) % canvasWidth) + camX;
+      const sy = ((i * 89 + time * (season.id === "kis" ? 42 : 28)) % canvasHeight) + camY;
+      ctx.fillStyle =
+        season.id === "kis"
+          ? "rgba(255, 255, 255, 0.78)"
+          : season.id === "sonbahar"
+            ? i % 2 === 0
+              ? "rgba(224, 118, 42, 0.75)"
+              : "rgba(242, 180, 54, 0.75)"
+            : "rgba(255, 192, 212, 0.7)";
+      ctx.beginPath();
+      ctx.arc(sx, sy, season.id === "kis" ? 2.4 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 7e. Akşam fener ışık havuzları (ev kapısı, değirmen, pazar, maden, iskele)
+  if (state.minutes >= 1080) {
+    const glowPoints = [
+      [5.5 * TILE_SIZE, 5.5 * TILE_SIZE],
+      [11 * TILE_SIZE, 3.8 * TILE_SIZE],
+      [15 * TILE_SIZE, 3.8 * TILE_SIZE],
+      [18.6 * TILE_SIZE, 3.2 * TILE_SIZE],
+      [22.8 * TILE_SIZE, 15.1 * TILE_SIZE],
+    ];
+    for (const [gx, gy] of glowPoints) {
+      const grad = ctx.createRadialGradient(gx, gy, 6, gx, gy, 76);
+      grad.addColorStop(0, "rgba(255, 226, 128, 0.36)");
+      grad.addColorStop(1, "rgba(255, 226, 128, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(gx, gy, 76, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 7f. Bereket Festivali gününde hafif şenlik konfetisi (12 adet)
+  if (isFestivalDay(state.day)) {
+    const colors = ["#ff5c8a", "#ffd93b", "#5ec25a", "#4db8ff", "#c77dff"];
+    for (let i = 0; i < 12; i++) {
+      const fx = ((i * 179 + time * 26) % canvasWidth) + camX;
+      const fy = ((i * 113 + time * 48) % canvasHeight) + camY;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(fx, fy, 5, 3);
+    }
+  }
+
+  // 8. Parçacıklar
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.font = "bold 14px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#1b1410";
+    ctx.fillText(p.text, p.x + 1, p.y + 1);
+    ctx.fillStyle = p.color || "#ffffff";
+    ctx.fillText(p.text, p.x, p.y);
+    ctx.restore();
+  }
+
+  // 9. Yağmur
+  if (state.weather === "yagmurlu") {
+    ctx.strokeStyle = "rgba(180, 220, 255, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < 65; i++) {
+      const rx = ((i * 97 + time * 190) % canvasWidth) + camX;
+      const ry = ((i * 61 + time * 420) % canvasHeight) + camY;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 5, ry + 13);
+    }
+    ctx.stroke();
+  }
+
+  // 10. Akşam ateşböcekleri
+  if (state.minutes >= 1110) {
+    for (let i = 0; i < 16; i++) {
+      const fx = ((i * 173) % worldW) + Math.sin(time * 1.4 + i) * 24;
+      const fy = ((i * 119) % worldH) + Math.cos(time * 1.1 + i) * 20;
+      const alpha = (Math.sin(time * 3 + i * 2) + 1) * 0.45;
+      ctx.fillStyle = `rgba(255, 244, 138, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+
+  // 11. Mevsim + gün/gece atmosferik ışıklandırma + yumuşak sinematik vinyet
+  if (season.tint) {
+    ctx.fillStyle = season.tint;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  }
+
+  // Güneşli sabah & öğlen sıcak güneş ışığı hüzmesi (sol üst köşeden yumuşak parlama)
+  if (state.weather === "gunesli" && state.minutes < 1080) {
+    const sunGrad = ctx.createRadialGradient(0, 0, 20, 0, 0, Math.max(canvasWidth, canvasHeight) * 0.72);
+    sunGrad.addColorStop(0, "rgba(255, 244, 190, 0.14)");
+    sunGrad.addColorStop(1, "rgba(255, 244, 190, 0)");
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  }
+
+  if (state.minutes >= 1020) {
+    const t = Math.min(1, (state.minutes - 1020) / 240);
+    const rCol = Math.round(196 * (1 - t) + 12 * t);
+    const gCol = Math.round(98 * (1 - t) + 20 * t);
+    const bCol = Math.round(36 * (1 - t) + 56 * t);
+    const alpha = 0.08 + t * 0.44;
+    ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha})`;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  }
+
+  // Çok hafif sinematik kenar derinliği (vinyet — tek draw call)
+  const vig = ctx.createRadialGradient(
+    canvasWidth * 0.5,
+    canvasHeight * 0.5,
+    Math.min(canvasWidth, canvasHeight) * 0.36,
+    canvasWidth * 0.5,
+    canvasHeight * 0.5,
+    Math.max(canvasWidth, canvasHeight) * 0.78
+  );
+  vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vig.addColorStop(1, "rgba(18, 22, 14, 0.22)");
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  // 12. Sağ Alt Canlı Mini-Harita
+  drawMinimap(ctx, canvasWidth, canvasHeight, state, time, activeTiles, zoneId);
+
+  return { camX, camY };
+}

@@ -1,0 +1,872 @@
+export const TILE_SIZE = 48;
+export const MAP_COLS = 30;
+export const MAP_ROWS = 20;
+
+export const SEASONS = [
+  { id: "ilkbahar", ad: "İlkbahar", renk: "#67b854", tint: "rgba(130, 220, 120, 0.05)" },
+  { id: "yaz", ad: "Yaz", renk: "#e0a93b", tint: "rgba(255, 210, 80, 0.06)" },
+  { id: "sonbahar", ad: "Sonbahar", renk: "#d4763c", tint: "rgba(215, 115, 50, 0.09)" },
+  { id: "kis", ad: "Kış", renk: "#7cb5d8", tint: "rgba(155, 205, 245, 0.12)" },
+];
+
+export const CROPS = {
+  bugday: {
+    id: "bugday",
+    ad: "Buğday",
+    tohumAdi: "Buğday Tohumu",
+    emoji: "🌾",
+    tohumFiyat: 15,
+    satisFiyat: 35,
+    gun: 2,
+    enerji: 12,
+    renk: "#e8c454",
+    yaprakRenk: "#8ab848",
+    aciklama: "Hızlı büyür, 2 günde hasada hazır.",
+  },
+  havuc: {
+    id: "havuc",
+    ad: "Havuç",
+    tohumAdi: "Havuç Tohumu",
+    emoji: "🥕",
+    tohumFiyat: 25,
+    satisFiyat: 60,
+    gun: 3,
+    enerji: 18,
+    renk: "#f28123",
+    yaprakRenk: "#4ca64c",
+    aciklama: "Taze ve çıtır, 3 günde olgunlaşır.",
+  },
+  domates: {
+    id: "domates",
+    ad: "Domates",
+    tohumAdi: "Domates Tohumu",
+    emoji: "🍅",
+    tohumFiyat: 45,
+    satisFiyat: 115,
+    gun: 4,
+    enerji: 24,
+    renk: "#e03e36",
+    yaprakRenk: "#3c9142",
+    aciklama: "Güneşi sever, yüksek kâr bırakır.",
+  },
+  cilek: {
+    id: "cilek",
+    ad: "Çilek",
+    tohumAdi: "Çilek Fidesi",
+    emoji: "🍓",
+    tohumFiyat: 70,
+    satisFiyat: 185,
+    gun: 4,
+    enerji: 30,
+    renk: "#e83b64",
+    yaprakRenk: "#3b9452",
+    aciklama: "Kasabanın gözdesi! Tatlı ve değerli.",
+  },
+  balkabagi: {
+    id: "balkabagi",
+    ad: "Balkabağı",
+    tohumAdi: "Balkabağı Tohumu",
+    emoji: "🎃",
+    tohumFiyat: 110,
+    satisFiyat: 310,
+    gun: 5,
+    enerji: 40,
+    renk: "#e87a1e",
+    yaprakRenk: "#3c7a38",
+    aciklama: "Büyük hasat, 5 günde dev kazanç.",
+  },
+  kavun: {
+    id: "kavun",
+    ad: "Altın Kavun",
+    tohumAdi: "Altın Kavun Tohumu",
+    emoji: "🍈",
+    tohumFiyat: 180,
+    satisFiyat: 520,
+    gun: 6,
+    enerji: 55,
+    renk: "#f4ce42",
+    yaprakRenk: "#4aa157",
+    aciklama: "Bereket Vadisi'nin en nadir ve kârlı mahsulü.",
+  },
+};
+
+export const ANIMAL_PRODUCTS = {
+  yumurta: { id: "yumurta", ad: "Taze Yumurta", emoji: "🥚", satisFiyat: 55, enerji: 22 },
+  sut: { id: "sut", ad: "Çiftlik Sütü", emoji: "🥛", satisFiyat: 120, enerji: 35 },
+  yun: { id: "yun", ad: "Doğal Yün", emoji: "🧶", satisFiyat: 145, enerji: 0 },
+  bal: { id: "bal", ad: "Vadi Balı", emoji: "🍯", satisFiyat: 115, enerji: 36 },
+};
+
+export const MINERALS = {
+  tas: { id: "tas", ad: "Vadi Taşı", emoji: "🪨", satisFiyat: 18, enerji: 0, xp: 6, nadirlik: "Yaygın" },
+  bakir: { id: "bakir", ad: "Bakır Cevheri", emoji: "🧱", satisFiyat: 55, enerji: 0, xp: 14, nadirlik: "Orta" },
+  kuvars: { id: "kuvars", ad: "Kuvars Kristali", emoji: "🔮", satisFiyat: 95, enerji: 0, xp: 22, nadirlik: "Nadir" },
+  altin_cevher: { id: "altin_cevher", ad: "Altın Cevheri", emoji: "🪙", satisFiyat: 165, enerji: 0, xp: 34, nadirlik: "Çok Nadir" },
+  zumrut: { id: "zumrut", ad: "Vadi Zümrüdü", emoji: "💎", satisFiyat: 340, enerji: 0, xp: 60, nadirlik: "Efsanevi" },
+};
+
+export const FORAGE_ITEMS = {
+  bogurtlen: { id: "bogurtlen", ad: "Yabani Böğürtlen", emoji: "🫐", satisFiyat: 42, enerji: 24, xp: 10 },
+  kir_cicegi: { id: "kir_cicegi", ad: "Vadi Çiçeği", emoji: "🌼", satisFiyat: 48, enerji: 14, xp: 10 },
+  mantar: { id: "mantar", ad: "Orman Mantarı", emoji: "🍄", satisFiyat: 75, enerji: 34, xp: 15 },
+  truf: { id: "truf", ad: "Nadir Trüf Mantarı", emoji: "🪵", satisFiyat: 195, enerji: 45, xp: 28 },
+  sifali_ot: { id: "sifali_ot", ad: "Altın Şifalı Ot", emoji: "🌿", satisFiyat: 130, enerji: 55, xp: 22 },
+  inci: { id: "inci", ad: "Okyanus İncisi", emoji: "🦪", satisFiyat: 240, enerji: 0, xp: 34 },
+  denizyildizi: { id: "denizyildizi", ad: "Denizyıldızı", emoji: "⭐", satisFiyat: 115, enerji: 0, xp: 18 },
+  mercan: { id: "mercan", ad: "Kırmızı Mercan", emoji: "🪸", satisFiyat: 145, enerji: 0, xp: 22 },
+};
+
+export const ZONES = {
+  farm: {
+    id: "farm",
+    ad: "Bereket Vadisi",
+    emoji: "🏡",
+    aciklama: "Ana çiftliğin, tarlaların, pazar ve maden.",
+  },
+  forest: {
+    id: "forest",
+    ad: "Zümrüt Orman Vadisi",
+    emoji: "🌲",
+    aciklama: "Nadir trüf mantarları, şifalı otlar ve Dilek Çeşmesi.",
+  },
+  beach: {
+    id: "beach",
+    ad: "Güneşli Kumsal Vadisi",
+    emoji: "🏖️",
+    aciklama: "Okyanus incileri, mercanlar ve derin deniz balıkçılığı.",
+  },
+};
+
+export const FISH_TYPES = {
+  alabalik: {
+    id: "alabalik",
+    ad: "Dere Alabalığı",
+    emoji: "🐟",
+    satisFiyat: 55,
+    enerji: 20,
+    zorluk: 1,
+    nadirlik: "Yaygın",
+    xp: 16,
+  },
+  sazan: {
+    id: "sazan",
+    ad: "Altın Sazan",
+    emoji: "🐠",
+    satisFiyat: 95,
+    enerji: 28,
+    zorluk: 2,
+    nadirlik: "Orta",
+    xp: 24,
+  },
+  levrek: {
+    id: "levrek",
+    ad: "Göl Levreği",
+    emoji: "🐡",
+    satisFiyat: 145,
+    enerji: 35,
+    zorluk: 3,
+    nadirlik: "Nadir",
+    xp: 32,
+  },
+  istakoz: {
+    id: "istakoz",
+    ad: "Tatlısu Istakozu",
+    emoji: "🦐",
+    satisFiyat: 220,
+    enerji: 45,
+    zorluk: 4,
+    nadirlik: "Çok Nadir",
+    xp: 45,
+  },
+  yayin: {
+    id: "yayin",
+    ad: "Efsanevi Vadi Yayını",
+    emoji: "🐋",
+    satisFiyat: 380,
+    enerji: 65,
+    zorluk: 5,
+    nadirlik: "Efsanevi",
+    xp: 70,
+  },
+};
+
+export const ARTISAN_RECIPES = {
+  ekmek: {
+    id: "ekmek",
+    ad: "Köy Ekmeği",
+    emoji: "🍞",
+    satisFiyat: 125,
+    enerji: 45,
+    xp: 24,
+    gerekli: { bugday: 2 },
+    aciklama: "2× Buğday'dan taş fırında sıcacık ekmek.",
+  },
+  salca: {
+    id: "salca",
+    ad: "Ev Yapımı Salça",
+    emoji: "🥫",
+    satisFiyat: 310,
+    enerji: 50,
+    xp: 35,
+    gerekli: { domates: 2 },
+    aciklama: "2× Domates'ten yoğun güneş salçası.",
+  },
+  recel: {
+    id: "recel",
+    ad: "Çilek Reçeli",
+    emoji: "🍓",
+    satisFiyat: 470,
+    enerji: 60,
+    xp: 42,
+    gerekli: { cilek: 2 },
+    aciklama: "2× Çilek'ten kavanoz dolusu doğal reçel.",
+  },
+  peynir: {
+    id: "peynir",
+    ad: "Taze Kaşar Peyniri",
+    emoji: "🧀",
+    satisFiyat: 290,
+    enerji: 55,
+    xp: 34,
+    gerekli: { sut: 1 },
+    aciklama: "1× Çiftlik Sütü'nden olgunlaştırılmış peynir.",
+  },
+  tatli: {
+    id: "tatli",
+    ad: "Balkabağı Tatlısı",
+    emoji: "🥧",
+    satisFiyat: 540,
+    enerji: 75,
+    xp: 50,
+    gerekli: { balkabagi: 1, yumurta: 1 },
+    aciklama: "1× Balkabağı + 1× Yumurta ile şölen tatlısı.",
+  },
+  serbet: {
+    id: "serbet",
+    ad: "Altın Kavun Şerbeti",
+    emoji: "🍹",
+    satisFiyat: 890,
+    enerji: 95,
+    xp: 65,
+    gerekli: { kavun: 1 },
+    aciklama: "1× Altın Kavun'dan vadinin en kıymetli içeceği.",
+  },
+  balli_corek: {
+    id: "balli_corek",
+    ad: "Ballı Çörek",
+    emoji: "🥐",
+    satisFiyat: 290,
+    enerji: 70,
+    xp: 38,
+    gerekli: { bugday: 1, bal: 1 },
+    aciklama: "1× Buğday + 1× Vadi Balı ile enfes fırın çöreği.",
+  },
+  yun_kazak: {
+    id: "yun_kazak",
+    ad: "El Örmesi Kazak",
+    emoji: "🧥",
+    satisFiyat: 490,
+    enerji: 0,
+    xp: 48,
+    gerekli: { yun: 2 },
+    aciklama: "2× Doğal Yün'den sıcacık el emeği kazak.",
+  },
+  zumrut_yuzuk: {
+    id: "zumrut_yuzuk",
+    ad: "Zümrüt Yüzük",
+    emoji: "💍",
+    satisFiyat: 820,
+    enerji: 0,
+    xp: 75,
+    gerekli: { altin_cevher: 1, zumrut: 1 },
+    aciklama: "1× Altın Cevheri + 1× Vadi Zümrüdü ile ustalık eseri mücevher.",
+  },
+  truf_corba: {
+    id: "truf_corba",
+    ad: "Trüflü Orman Çorbası",
+    emoji: "🍲",
+    satisFiyat: 560,
+    enerji: 95,
+    xp: 58,
+    gerekli: { truf: 1, mantar: 1 },
+    aciklama: "1× Nadir Trüf + 1× Orman Mantarı ile şifalı gurme çorba.",
+  },
+  inci_kolye: {
+    id: "inci_kolye",
+    ad: "İnci Kolye",
+    emoji: "📿",
+    satisFiyat: 780,
+    enerji: 0,
+    xp: 68,
+    gerekli: { inci: 1, mercan: 1 },
+    aciklama: "1× Okyanus İncisi + 1× Kırmızı Mercan ile göz alıcı kolye.",
+  },
+};
+
+export const ANIMAL_TYPES = {
+  tavuk: {
+    id: "tavuk",
+    ad: "Tavuk",
+    emoji: "🐔",
+    fiyat: 220,
+    urun: "yumurta",
+    aciklama: "Her sabah taze yumurta verir.",
+  },
+  koyun: {
+    id: "koyun",
+    ad: "Yün Koyunu",
+    emoji: "🐑",
+    fiyat: 440,
+    urun: "yun",
+    aciklama: "Her sabah değerli doğal yün verir.",
+  },
+  inek: {
+    id: "inek",
+    ad: "Süt İneği",
+    emoji: "🐄",
+    fiyat: 550,
+    urun: "sut",
+    aciklama: "Her sabah değerli çiftlik sütü verir.",
+  },
+};
+
+export const UPGRADES = {
+  bot: {
+    id: "bot",
+    ad: "Çiftlik Botları",
+    emoji: "🥾",
+    fiyat: 240,
+    aciklama: "Tarlada %35 daha hızlı yürümeni sağlar.",
+  },
+  sulama2: {
+    id: "sulama2",
+    ad: "Bakır Sulama Kabı",
+    emoji: "🚿",
+    fiyat: 350,
+    aciklama: "Tek hamlede baktığın yöndeki 3 kareyi birden sular ve kapasitesi 20'ye çıkar.",
+  },
+  enerji2: {
+    id: "enerji2",
+    ad: "Bereket Tılsımı",
+    emoji: "✨",
+    fiyat: 450,
+    aciklama: "Maksimum enerjini 100'den 160'a yükseltir.",
+  },
+};
+
+export const SPRINKLER_PRICE = 140;
+export const BEEHIVE_PRICE = 220;
+
+export function isFestivalDay(day) {
+  return day > 0 && day % 7 === 0;
+}
+
+// Seviyeye göre maksimum çapalanabilir toprak hakkı:
+// Lv 1 = 5, Lv 2 = 8 (+3), Lv 3 = 14 (+6), Lv 4 = 23 (+9), Lv 5 = 35 (+12)...
+export function getMaxSoilForLevel(level) {
+  const L = Math.max(1, Number(level) || 1);
+  return 5 + Math.floor((3 * (L - 1) * L) / 2);
+}
+
+// Bir sonraki seviye için gereken XP
+export function getXpNeededForLevel(level) {
+  const L = Math.max(1, Number(level) || 1);
+  return 60 + (L - 1) * 45;
+}
+
+// Satın alınabilir tarla parselleri (toplam 14x9 = 126 kare)
+export const LAND_PARCELS = [
+  {
+    id: "p_start",
+    ad: "Başlangıç Tarlası",
+    fiyat: 0,
+    minCol: 4,
+    maxCol: 8,
+    minRow: 8,
+    maxRow: 11,
+    aciklama: "İlk ekimlerin için hazır 20 karelik verimli toprak.",
+  },
+  {
+    id: "p_east",
+    ad: "Doğu Tarlası",
+    fiyat: 250,
+    minCol: 9,
+    maxCol: 13,
+    minRow: 8,
+    maxRow: 11,
+    aciklama: "Pazara yakın 20 karelik güneşli genişleme parseli.",
+  },
+  {
+    id: "p_far_east",
+    ad: "Otlak Yanı Bahçesi",
+    fiyat: 450,
+    minCol: 14,
+    maxCol: 17,
+    minRow: 8,
+    maxRow: 11,
+    aciklama: "Hayvan otlağına komşu 16 karelik bereketli bahçe.",
+  },
+  {
+    id: "p_south_west",
+    ad: "Güney Ovası",
+    fiyat: 600,
+    minCol: 4,
+    maxCol: 8,
+    minRow: 12,
+    maxRow: 16,
+    aciklama: "25 karelik geniş güney tarım arazisi.",
+  },
+  {
+    id: "p_south_mid",
+    ad: "Bereket Parseli",
+    fiyat: 850,
+    minCol: 9,
+    maxCol: 13,
+    minRow: 12,
+    maxRow: 16,
+    aciklama: "Fıskiye düzenleri için ideal 25 karelik merkez parsel.",
+  },
+  {
+    id: "p_lakeside",
+    ad: "Göl Kenarı Arazisi",
+    fiyat: 1200,
+    minCol: 14,
+    maxCol: 17,
+    minRow: 12,
+    maxRow: 16,
+    aciklama: "Gölete komşu 20 karelik özel su kenarı toprağı.",
+  },
+];
+
+export function getParcelAt(r, c) {
+  return LAND_PARCELS.find(
+    (p) => c >= p.minCol && c <= p.maxCol && r >= p.minRow && r <= p.maxRow
+  );
+}
+
+export const QUESTS = [
+  {
+    id: "q_till",
+    baslik: "Toprağı Hazırla",
+    aciklama: "Çapa ile en az 4 tarla karesini çapala.",
+    odul: 80,
+    kontrol: (s) => s.stats.tilled >= 4,
+    ilerleme: (s) => `${Math.min(4, s.stats.tilled)} / 4`,
+  },
+  {
+    id: "q_plant",
+    baslik: "İlk Tohumlar",
+    aciklama: "Tarlaya en az 4 tohum ek ve sula.",
+    odul: 100,
+    kontrol: (s) => s.stats.planted >= 4 && s.stats.watered >= 4,
+    ilerleme: (s) => `Ekim ${Math.min(4, s.stats.planted)}/4 • Sulama ${Math.min(4, s.stats.watered)}/4`,
+  },
+  {
+    id: "q_harvest",
+    baslik: "İlk Hasat Sevinci",
+    aciklama: "Olgunlaşmış en az 3 mahsul hasat et.",
+    odul: 150,
+    kontrol: (s) => s.stats.harvested >= 3,
+    ilerleme: (s) => `${Math.min(3, s.stats.harvested)} / 3`,
+  },
+  {
+    id: "q_animal",
+    baslik: "Çiftlik Dostu",
+    aciklama: "Pazardan ilk tavuğunu veya ineğini al.",
+    odul: 180,
+    kontrol: (s) => s.animals.length >= 1,
+    ilerleme: (s) => `${Math.min(1, s.animals.length)} / 1`,
+  },
+  {
+    id: "q_sprinkler",
+    baslik: "Otomatik Sulama",
+    aciklama: "Pazardan bir Fıskiye alıp tarlaya yerleştir.",
+    odul: 200,
+    kontrol: (s) => s.stats.sprinklersPlaced >= 1,
+    ilerleme: (s) => `${Math.min(1, s.stats.sprinklersPlaced)} / 1`,
+  },
+  {
+    id: "q_gold",
+    baslik: "Bereketli Tüccar",
+    aciklama: "Toplam 1.000 Altın satış geliri elde et.",
+    odul: 400,
+    kontrol: (s) => s.stats.totalEarned >= 1000,
+    ilerleme: (s) => `${Math.min(1000, s.stats.totalEarned)} / 1000 🪙`,
+  },
+  {
+    id: "q_fish",
+    baslik: "Göl Balıkçısı",
+    aciklama: "Balıkçı iskelesinden en az 3 balık tut.",
+    odul: 160,
+    kontrol: (s) => (s.stats.fishCaught || 0) >= 3,
+    ilerleme: (s) => `${Math.min(3, s.stats.fishCaught || 0)} / 3`,
+  },
+  {
+    id: "q_craft",
+    baslik: "Usta Zanaatkar",
+    aciklama: "Değirmen Atölyesi'nde en az 2 ürün üret.",
+    odul: 220,
+    kontrol: (s) => (s.stats.crafted || 0) >= 2,
+    ilerleme: (s) => `${Math.min(2, s.stats.crafted || 0)} / 2`,
+  },
+  {
+    id: "q_land",
+    baslik: "Toprak Ağası",
+    aciklama: "En az 1 yeni tarla parseli satın al.",
+    odul: 250,
+    kontrol: (s) => (s.unlockedParcels || []).length >= 2,
+    ilerleme: (s) => `${Math.max(0, (s.unlockedParcels || []).length - 1)} / 1`,
+  },
+  {
+    id: "q_neighbor",
+    baslik: "Sevilen Komşu",
+    aciklama: "Komşuların en az 2 isteğini yerine getir.",
+    odul: 240,
+    kontrol: (s) => (s.stats.requestsFulfilled || 0) >= 2,
+    ilerleme: (s) => `${Math.min(2, s.stats.requestsFulfilled || 0)} / 2`,
+  },
+  {
+    id: "q_mine",
+    baslik: "Vadi Madencisi",
+    aciklama: "Vadi Madeni'nden en az 6 cevher veya taş çıkar.",
+    odul: 210,
+    kontrol: (s) => (s.stats.mined || 0) >= 6,
+    ilerleme: (s) => `${Math.min(6, s.stats.mined || 0)} / 6`,
+  },
+  {
+    id: "q_forage",
+    baslik: "Doğa Kaşifi",
+    aciklama: "Çayırlardan en az 3 yabani ürün (böğürtlen, çiçek, mantar) topla.",
+    odul: 140,
+    kontrol: (s) => (s.stats.foraged || 0) >= 3,
+    ilerleme: (s) => `${Math.min(3, s.stats.foraged || 0)} / 3`,
+  },
+  {
+    id: "q_beehive",
+    baslik: "Bal Üreticisi",
+    aciklama: "Tarlana bir Arı Kovanı yerleştir ve bal üret.",
+    odul: 230,
+    kontrol: (s) => (s.stats.beehivesPlaced || 0) >= 1,
+    ilerleme: (s) => `${Math.min(1, s.stats.beehivesPlaced || 0)} / 1`,
+  },
+  {
+    id: "q_dog",
+    baslik: "Sadık Dost",
+    aciklama: "Çiftlik köpeğin Karabaş'ı en az 2 kez sev.",
+    odul: 120,
+    kontrol: (s) => (s.stats.dogPetted || 0) >= 2,
+    ilerleme: (s) => `${Math.min(2, s.stats.dogPetted || 0)} / 2`,
+  },
+  {
+    id: "q_forest",
+    baslik: "Zümrüt Orman Kaşifi",
+    aciklama: "Batı Kapısı'ndan geçerek Zümrüt Orman Vadisi'ni keşfet.",
+    odul: 160,
+    kontrol: (s) => (s.visitedZones || []).includes("forest"),
+    ilerleme: (s) => ((s.visitedZones || []).includes("forest") ? "1 / 1" : "0 / 1"),
+  },
+  {
+    id: "q_beach",
+    baslik: "Kumsal Gezgini",
+    aciklama: "Güney Kapısı'ndan geçerek Güneşli Kumsal Vadisi'ni keşfet.",
+    odul: 160,
+    kontrol: (s) => (s.visitedZones || []).includes("beach"),
+    ilerleme: (s) => ((s.visitedZones || []).includes("beach") ? "1 / 1" : "0 / 1"),
+  },
+];
+
+// Harita kare tipleri:
+// grass, path, soil (ekilebilir alan), water, house, house_door, shop, bin, fence, pasture, tree
+export function createInitialTiles() {
+  const tiles = [];
+  for (let r = 0; r < MAP_ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < MAP_COLS; c++) {
+      let type = "grass";
+
+      // Harita çevresi ağaç sınırı
+      if (r === 0 || r === MAP_ROWS - 1 || c === 0 || c === MAP_COLS - 1) {
+        type = "tree";
+      }
+
+      // Çiftlik Evi (sol üst: cols 3..7, rows 2..5)
+      if (r >= 2 && r <= 5 && c >= 3 && c <= 7) {
+        type = r === 5 && c === 5 ? "house_door" : "house";
+      }
+
+      // Nakliye Sandığı (evin hemen sağı: col 8, row 5)
+      if (r === 5 && c === 8) {
+        type = "bin";
+      }
+
+      // Değirmen & Üretim Atölyesi (cols 10..11, rows 2..3)
+      if (r >= 2 && r <= 3 && c >= 10 && c <= 11) {
+        type = "mill";
+      }
+
+      // Pazar Tezgahı (üst orta: cols 13..16, rows 2..3)
+      if (r >= 2 && r <= 3 && c >= 13 && c <= 16) {
+        type = "shop";
+      }
+
+      // Vadi Madeni Girişi (pazarın sağı: cols 18..19, rows 2..3)
+      if (r >= 2 && r <= 3 && c >= 18 && c <= 19) {
+        type = "mine";
+      }
+
+      // Taş yollar
+      if (
+        (r === 6 && c >= 4 && c <= 18) ||
+        (c === 14 && r >= 4 && r <= 6) ||
+        (c === 10 && r >= 4 && r <= 6) ||
+        (c === 18 && r >= 4 && r <= 6) ||
+        (c === 5 && r >= 6 && r <= 8) ||
+        (r === 15 && c >= 18 && c <= 20) ||
+        (r === 9 && c >= 1 && c <= 3) ||
+        (c === 13 && r >= 17 && r <= 18)
+      ) {
+        type = "path";
+      }
+
+      // Batı Kapısı -> Zümrüt Orman Vadisi (c = 0, rows 9..10)
+      if (c === 0 && (r === 9 || r === 10)) {
+        type = "gate_forest";
+      }
+
+      // Güney Kapısı -> Güneşli Kumsal Vadisi (r = 19, cols 13..14)
+      if (r === MAP_ROWS - 1 && (c === 13 || c === 14)) {
+        type = "gate_beach";
+      }
+
+      // Geniş Ekilebilir Tarla Alanı (cols 4..17, rows 8..16)
+      if (r >= 8 && r <= 16 && c >= 4 && c <= 17) {
+        type = "soil";
+      }
+
+      // Hayvan Otlağı (sağ üst: cols 20..27, rows 3..10)
+      if (r >= 3 && r <= 10 && c >= 20 && c <= 27) {
+        const isBorder = r === 3 || r === 10 || c === 20 || c === 27;
+        const isGate = (c === 20 && (r === 6 || r === 7));
+        type = isBorder && !isGate ? "fence" : "pasture";
+      }
+
+      // Gölet (sağ alt: cols 21..26, rows 13..17)
+      if (r >= 13 && r <= 17 && c >= 21 && c <= 26) {
+        const corner =
+          (r === 13 && c === 21) ||
+          (r === 13 && c === 26) ||
+          (r === 17 && c === 21) ||
+          (r === 17 && c === 26);
+        if (!corner) type = "water";
+      }
+
+      // Balıkçı İskelesi (göletin soluna uzanan ahşap iskele: cols 21..22, row 15)
+      if (r === 15 && (c === 21 || c === 22)) {
+        type = "pier";
+      }
+
+      // Dekoratif birkaç ağaç
+      if (
+        (r === 2 && c === 9) ||
+        (r === 17 && c === 2) ||
+        (r === 11 && c === 2) ||
+        (r === 14 && c === 28) ||
+        (r === 12 && c === 19)
+      ) {
+        type = "tree";
+      }
+
+      // Başlangıçta hazır 3 küçük yabani ot / çiçek süsü
+      const decor =
+        type === "grass" && ((r * 13 + c * 7) % 11 === 0)
+          ? ((r + c) % 2 === 0 ? "flower_yellow" : "flower_pink")
+          : null;
+
+      row.push({
+        type,
+        decor,
+        tilled: false,
+        watered: false,
+        crop: null, // { id, age }
+        sprinkler: false,
+        beehive: false,
+        hasHoney: false,
+        forage: null, // "bogurtlen" | "kir_cicegi" | "mantar" | null
+      });
+    }
+    tiles.push(row);
+  }
+
+  // Oyuncuya başlangıçta 2 adet hazır çapalanmış kare bırak (1. seviye 5 hakka kadar çapalabilir)
+  tiles[9][5].tilled = true;
+  tiles[9][6].tilled = true;
+
+  // Başlangıçta çayırlarda 3 adet yabani ürün olsun
+  tiles[13][2].forage = "bogurtlen";
+  tiles[16][2].forage = "kir_cicegi";
+  tiles[11][22].forage = "mantar";
+
+  return tiles;
+}
+
+export function createForestTiles() {
+  const tiles = [];
+  for (let r = 0; r < MAP_ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < MAP_COLS; c++) {
+      let type = "grass";
+
+      // Çevre orman sınırı
+      if (r === 0 || r === MAP_ROWS - 1 || c === 0 || c === MAP_COLS - 1) {
+        type = "tree";
+      }
+
+      // Doğu Kapısı -> Bereket Vadisi'ne dönüş (c = 29, rows 9..10)
+      if (c === MAP_COLS - 1 && (r === 9 || r === 10)) {
+        type = "gate_farm_from_forest";
+      }
+
+      // Orman deresi (dikey berrak dere, cols 14..16)
+      if (r >= 1 && r <= MAP_ROWS - 2 && c >= 14 && c <= 16) {
+        type = "water";
+      }
+
+      // Dere üstü ahşap köprü (rows 9..10, cols 14..16)
+      if ((r === 9 || r === 10) && c >= 14 && c <= 16) {
+        type = "pier";
+      }
+
+      // Orman patikası (kapıdan köprüye ve Dilek Çeşmesi'ne)
+      if (
+        (r === 9 && c >= 8 && c <= 13) ||
+        (r === 9 && c >= 17 && c <= 28) ||
+        (c === 8 && r >= 7 && r <= 9)
+      ) {
+        type = "path";
+      }
+
+      // Dilek Çeşmesi (cols 7..8, rows 5..6)
+      if (r >= 5 && r <= 6 && c >= 7 && c <= 8) {
+        type = "fountain";
+      }
+
+      // İç orman ağaç kümeleri
+      if (
+        type === "grass" &&
+        ((r === 3 && (c === 3 || c === 5 || c === 11 || c === 20 || c === 24)) ||
+          (r === 6 && (c === 3 || c === 19 || c === 25)) ||
+          (r === 13 && (c === 4 || c === 9 || c === 19 || c === 23 || c === 26)) ||
+          (r === 16 && (c === 6 || c === 11 || c === 21 || c === 25)))
+      ) {
+        type = "tree";
+      }
+
+      const decor =
+        type === "grass" && (r * 11 + c * 5) % 9 === 0
+          ? (r + c) % 2 === 0
+            ? "flower_yellow"
+            : "flower_pink"
+          : null;
+
+      row.push({
+        type,
+        decor,
+        tilled: false,
+        watered: false,
+        crop: null,
+        sprinkler: false,
+        beehive: false,
+        hasHoney: false,
+        forage: null,
+      });
+    }
+    tiles.push(row);
+  }
+
+  // Başlangıç nadir orman ürünleri
+  tiles[4][4].forage = "truf";
+  tiles[12][6].forage = "sifali_ot";
+  tiles[15][9].forage = "truf";
+  tiles[5][22].forage = "mantar";
+  tiles[14][21].forage = "sifali_ot";
+  tiles[17][24].forage = "bogurtlen";
+
+  return tiles;
+}
+
+export function createBeachTiles() {
+  const tiles = [];
+  for (let r = 0; r < MAP_ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < MAP_COLS; c++) {
+      let type = r >= 12 ? "water" : "sand";
+
+      // Sol ve sağ kayalık/ağaç kenarları + kuzey sınırı
+      if (r === 0 || c === 0 || c === MAP_COLS - 1) {
+        type = r >= 12 ? "water" : "tree";
+      }
+
+      // Kuzey Kapısı -> Bereket Vadisi'ne dönüş (r = 0, cols 13..14)
+      if (r === 0 && (c === 13 || c === 14)) {
+        type = "gate_farm_from_beach";
+      }
+
+      // Kumsal patikası (kapıdan iskeleye)
+      if ((c === 13 || c === 14) && r >= 1 && r <= 10) {
+        type = "path";
+      }
+
+      // Uzun Okyanus Balık İskelesi (cols 13..14, rows 11..15)
+      if ((c === 13 || c === 14) && r >= 11 && r <= 15) {
+        type = "pier";
+      }
+
+      // Kıyı ağaçları
+      if (
+        type === "sand" &&
+        ((r === 3 && (c === 4 || c === 9 || c === 20 || c === 25)) ||
+          (r === 6 && (c === 6 || c === 23)))
+      ) {
+        type = "tree";
+      }
+
+      row.push({
+        type,
+        decor: null,
+        tilled: false,
+        watered: false,
+        crop: null,
+        sprinkler: false,
+        beehive: false,
+        hasHoney: false,
+        forage: null,
+      });
+    }
+    tiles.push(row);
+  }
+
+  // Başlangıç kumsal hazineleri
+  tiles[9][5].forage = "inci";
+  tiles[10][9].forage = "denizyildizi";
+  tiles[8][18].forage = "mercan";
+  tiles[10][22].forage = "inci";
+  tiles[7][26].forage = "denizyildizi";
+  tiles[11][7].forage = "mercan";
+
+  return tiles;
+}
+
+export function isTileSolid(tile) {
+  if (!tile) return true;
+  return (
+    tile.type === "tree" ||
+    tile.type === "water" ||
+    tile.type === "house" ||
+    tile.type === "shop" ||
+    tile.type === "mill" ||
+    tile.type === "mine" ||
+    tile.type === "fountain" ||
+    tile.type === "bin" ||
+    tile.type === "fence"
+  );
+}
