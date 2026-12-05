@@ -150,6 +150,7 @@ export const ANIMAL_PRODUCTS = {
   yun: { id: "yun", ad: "Doğal Yün", emoji: "🧶", satisFiyat: 145, enerji: 0 },
   bal: { id: "bal", ad: "Vadi Balı", emoji: "🍯", satisFiyat: 115, enerji: 36 },
   tuy: { id: "tuy", ad: "Altın Ördek Tüyü", emoji: "🪶", satisFiyat: 140, enerji: 0 },
+  keci_sutu: { id: "keci_sutu", ad: "Dağ Keçisi Sütü", emoji: "🥛", satisFiyat: 165, enerji: 42 },
 };
 
 export const MINERALS = {
@@ -488,6 +489,36 @@ export const ARTISAN_RECIPES = {
     gerekli: { safir: 1, altin_cevher: 1 },
     aciklama: "1× Zirve Safiri + 1× Altın Cevheri — vadinin en kıymetli mücevheri!",
   },
+  aycicek_yagi: {
+    id: "aycicek_yagi",
+    ad: "Soğuk Sıkım Ayçiçek Yağı",
+    emoji: "🌻",
+    satisFiyat: 360,
+    enerji: 0,
+    xp: 40,
+    gerekli: { aycicegi: 2 },
+    aciklama: "2× Güneş Ayçiçeği'nden altın rengi doğal yağ.",
+  },
+  uzum_sirasi: {
+    id: "uzum_sirasi",
+    ad: "Vadi Üzüm Şırası",
+    emoji: "🍷",
+    satisFiyat: 560,
+    enerji: 70,
+    xp: 56,
+    gerekli: { uzum: 2 },
+    aciklama: "2× Mor Vadi Üzümü'nden dinlendirilmiş şıra.",
+  },
+  yildiz_iksiri: {
+    id: "yildiz_iksiri",
+    ad: "Efsanevi Yıldız İksiri",
+    emoji: "✨",
+    satisFiyat: 1480,
+    enerji: 140,
+    xp: 120,
+    gerekli: { yildiz_meyvesi: 1, bal: 1 },
+    aciklama: "1× Yıldız Meyvesi + 1× Vadi Balı — vadinin en efsanevi içeceği!",
+  },
 };
 
 export const ACHIEVEMENTS = [
@@ -530,6 +561,14 @@ export const ANIMAL_TYPES = {
     fiyat: 440,
     urun: "yun",
     aciklama: "Her sabah değerli doğal yün verir.",
+  },
+  keci: {
+    id: "keci",
+    ad: "Dağ Keçisi",
+    emoji: "🐐",
+    fiyat: 490,
+    urun: "keci_sutu",
+    aciklama: "Her sabah besleyici ve pahalı Dağ Keçisi Sütü verir.",
   },
   inek: {
     id: "inek",

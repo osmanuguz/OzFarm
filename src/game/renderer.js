@@ -2134,6 +2134,27 @@ function drawAnimal(ctx, animal, time) {
     ctx.fill();
     ctx.fillStyle = "#fff";
     ctx.fillRect(x + 13, y - 4, 2, 2);
+  } else if (animal.type === "keci") {
+    // Boynuzlu Dağ Keçisi
+    ctx.fillStyle = "#c9b8a3";
+    ctx.beginPath();
+    ctx.roundRect(x - 13, y - 7, 26, 16, 6);
+    ctx.fill();
+    ctx.fillStyle = "#b5a088";
+    ctx.beginPath();
+    ctx.arc(x + 12, y - 5, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Boynuzlar & keçi sakalı
+    ctx.strokeStyle = "#5c4a38";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 10, y - 10);
+    ctx.lineTo(x + 6, y - 16);
+    ctx.moveTo(x + 14, y - 10);
+    ctx.lineTo(x + 12, y - 16);
+    ctx.stroke();
+    ctx.fillStyle = "#222";
+    ctx.fillRect(x + 14, y - 7, 2, 2);
   } else {
     ctx.fillStyle = "#faf6f0";
     ctx.beginPath();
