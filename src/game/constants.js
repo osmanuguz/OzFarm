@@ -736,11 +736,12 @@ export function createForestTiles() {
         type = "pier";
       }
 
-      // Orman patikası (kapıdan köprüye ve Dilek Çeşmesi'ne)
+      // Orman patikası (kapıdan köprüye, Dilek Çeşmesi'ne ve Orman Pazarı'na)
       if (
         (r === 9 && c >= 8 && c <= 13) ||
         (r === 9 && c >= 17 && c <= 28) ||
-        (c === 8 && r >= 7 && r <= 9)
+        (c === 8 && r >= 7 && r <= 9) ||
+        (c === 21 && r >= 6 && r <= 9)
       ) {
         type = "path";
       }
@@ -748,6 +749,16 @@ export function createForestTiles() {
       // Dilek Çeşmesi (cols 7..8, rows 5..6)
       if (r >= 5 && r <= 6 && c >= 7 && c <= 8) {
         type = "fountain";
+      }
+
+      // Orman Pazarı & Doğa Tezgahı (cols 20..22, rows 4..5)
+      if (r >= 4 && r <= 5 && c >= 20 && c <= 22) {
+        type = "forest_shop";
+      }
+
+      // Sıcak Kamp Ateşi (col 10, row 11)
+      if (r === 11 && c === 10) {
+        type = "campfire";
       }
 
       // İç orman ağaç kümeleri
@@ -811,9 +822,22 @@ export function createBeachTiles() {
         type = "gate_farm_from_beach";
       }
 
-      // Kumsal patikası (kapıdan iskeleye)
-      if ((c === 13 || c === 14) && r >= 1 && r <= 10) {
+      // Kumsal patikası (kapıdan iskeleye ve Kumsal Pazarı'na)
+      if (
+        ((c === 13 || c === 14) && r >= 1 && r <= 10) ||
+        (r === 6 && c >= 15 && c <= 20)
+      ) {
         type = "path";
+      }
+
+      // Kumsal Pazarı & Balıkçı Tezgahı (cols 19..21, rows 4..5)
+      if (r >= 4 && r <= 5 && c >= 19 && c <= 21) {
+        type = "beach_shop";
+      }
+
+      // Kumsal Deniz Feneri (cols 4..5, rows 2..4)
+      if (r >= 2 && r <= 4 && c >= 4 && c <= 5) {
+        type = "lighthouse";
       }
 
       // Uzun Okyanus Balık İskelesi (cols 13..14, rows 11..15)
@@ -863,9 +887,13 @@ export function isTileSolid(tile) {
     tile.type === "water" ||
     tile.type === "house" ||
     tile.type === "shop" ||
+    tile.type === "forest_shop" ||
+    tile.type === "beach_shop" ||
     tile.type === "mill" ||
     tile.type === "mine" ||
     tile.type === "fountain" ||
+    tile.type === "campfire" ||
+    tile.type === "lighthouse" ||
     tile.type === "bin" ||
     tile.type === "fence"
   );

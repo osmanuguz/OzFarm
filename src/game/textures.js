@@ -460,6 +460,122 @@ function bakeSandTile(variant) {
   return c;
 }
 
+function bakePineSprite() {
+  const w = 64;
+  const h = 64;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext("2d");
+
+  // Yumuşak zemin gölgesi
+  const shGrad = ctx.createRadialGradient(34, 55, 4, 34, 55, 22);
+  shGrad.addColorStop(0, "rgba(10, 22, 12, 0.44)");
+  shGrad.addColorStop(1, "rgba(10, 22, 12, 0)");
+  ctx.fillStyle = shGrad;
+  ctx.beginPath();
+  ctx.ellipse(34, 55, 22, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Çam gövdesi
+  ctx.fillStyle = "#59351c";
+  ctx.fillRect(28, 38, 8, 18);
+  ctx.fillStyle = "#3b200d";
+  ctx.fillRect(33, 38, 3, 18);
+
+  // 4 katmanlı gerçekçi iğne yapraklı çam üçgenleri (koyudan açığa)
+  const layers = [
+    { y: 44, hw: 22, h: 17, dark: "#133b22", light: "#1e5932" },
+    { y: 34, hw: 18, h: 16, dark: "#174729", light: "#256b3d" },
+    { y: 24, hw: 14, h: 15, dark: "#1c5732", light: "#2f824b" },
+    { y: 15, hw: 9.5, h: 13, dark: "#246b3e", light: "#44a162" },
+  ];
+  for (const L of layers) {
+    ctx.fillStyle = L.dark;
+    ctx.beginPath();
+    ctx.moveTo(32, L.y - L.h);
+    ctx.lineTo(32 - L.hw, L.y);
+    ctx.lineTo(32 + L.hw, L.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sol üst güneş vuran iğne yaprak tarafı
+    ctx.fillStyle = L.light;
+    ctx.beginPath();
+    ctx.moveTo(32, L.y - L.h);
+    ctx.lineTo(32 - L.hw, L.y);
+    ctx.lineTo(32 - 1, L.y - 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  return c;
+}
+
+function bakePalmSprite() {
+  const w = 64;
+  const h = 64;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext("2d");
+
+  // Kum üstü yumuşak palmiye gölgesi
+  const shGrad = ctx.createRadialGradient(38, 55, 3, 38, 55, 22);
+  shGrad.addColorStop(0, "rgba(74, 52, 22, 0.34)");
+  shGrad.addColorStop(1, "rgba(74, 52, 22, 0)");
+  ctx.fillStyle = shGrad;
+  ctx.beginPath();
+  ctx.ellipse(38, 55, 22, 7.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eğimli boğumlu palmiye gövdesi
+  ctx.strokeStyle = "#8f6239";
+  ctx.lineWidth = 7.5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(28, 55);
+  ctx.quadraticCurveTo(25, 38, 33, 21);
+  ctx.stroke();
+  ctx.strokeStyle = "#694322";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    const ty = 50 - i * 6;
+    ctx.beginPath();
+    ctx.moveTo(24 + i * 1.1, ty);
+    ctx.lineTo(31 + i * 1.1, ty - 1);
+    ctx.stroke();
+  }
+
+  // Hindistan cevizleri
+  ctx.fillStyle = "#5c3415";
+  ctx.beginPath();
+  ctx.arc(31, 24, 3.2, 0, Math.PI * 2);
+  ctx.arc(36, 24, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 6 uzun sarkık tropikal palmiye yaprağı
+  const fronds = [
+    [-22, -6, "#2c7d36", "#4db34b"],
+    [-19, 8, "#256e2e", "#3fa13e"],
+    [-6, -15, "#348f3e", "#61c75c"],
+    [12, -14, "#2f8539", "#57bd53"],
+    [23, -3, "#277330", "#46ab44"],
+    [18, 10, "#216329", "#389138"],
+  ];
+  for (const [dx, dy, dark, light] of fronds) {
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(33, 20);
+    ctx.quadraticCurveTo(33 + dx * 0.55, 13 + dy * 0.35, 33 + dx, 20 + dy);
+    ctx.stroke();
+
+    ctx.strokeStyle = light;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(33, 19);
+    ctx.quadraticCurveTo(33 + dx * 0.55, 12 + dy * 0.35, 33 + dx, 19 + dy);
+    ctx.stroke();
+  }
+  return c;
+}
+
 let cachedAtlas = null;
 
 export function getTextureAtlas() {
@@ -474,6 +590,8 @@ export function getTextureAtlas() {
   cachedAtlas = {
     grass,
     tree,
+    pine: bakePineSprite(),
+    palm: bakePalmSprite(),
     sand: [bakeSandTile(0), bakeSandTile(1)],
     pasture: [bakePastureTile(0), bakePastureTile(1)],
     path: [bakePathTile(0), bakePathTile(1)],

@@ -24,7 +24,7 @@ import {
   isTileSolid,
 } from "./game/constants";
 import { renderWorld } from "./game/renderer";
-import { isMusicPlaying, isSoundMuted, setSoundMuted, sfx, toggleMusic } from "./game/sound";
+import { isMusicPlaying, isSoundMuted, setSoundMuted, sfx, startMusic, toggleMusic } from "./game/sound";
 import {
   SAVE_KEY,
   advanceDay,
@@ -32,6 +32,7 @@ import {
   countTilledTiles,
   createInitialState,
   getSellPrice,
+  hasSavedGame,
   loadSavedState,
   markDiscovered,
   saveGameState,
@@ -45,6 +46,7 @@ import FishingModal from "./components/FishingModal";
 import CraftingModal from "./components/CraftingModal";
 import CollectionModal from "./components/CollectionModal";
 import MineModal from "./components/MineModal";
+import StartScreen from "./components/StartScreen";
 import { NPC_DEFS } from "./game/npcs";
 
 function formatClock(totalMinutes) {
@@ -125,6 +127,8 @@ export default function App() {
   const keysRef = useRef({});
   const particlesRef = useRef([]);
 
+  const [showStartScreen, setShowStartScreen] = useState(true);
+  const [hasSave, setHasSave] = useState(() => hasSavedGame());
   const [shopOpen, setShopOpen] = useState(false);
   const [questsOpen, setQuestsOpen] = useState(false);
   const [fishingOpen, setFishingOpen] = useState(false);
@@ -139,7 +143,8 @@ export default function App() {
   const [musicOn, setMusicOn] = useState(() => isMusicPlaying());
 
   const anyModalOpen = Boolean(
-    shopOpen ||
+    showStartScreen ||
+      shopOpen ||
       questsOpen ||
       fishingOpen ||
       craftingOpen ||
@@ -288,29 +293,29 @@ export default function App() {
       const pRow = Math.floor(st.player.y / TILE_SIZE);
       const target = customTile || getTargetTile(st);
 
-      // 0. Yakında köylü/komşu NPC varsa konuşma penceresini aç (sadece Bereket Vadisi'nde)
+      // 0. Aktif vadide yakında köylü/komşu NPC varsa konuşma penceresini aç
       const zoneId = st.currentZone || "farm";
-      if (zoneId === "farm") {
-        for (const npc of st.npcs || []) {
-          const dist = Math.hypot(npc.x - st.player.x, npc.y - st.player.y);
-          if (dist < TILE_SIZE * 1.65) {
-            setNpcJustFulfilled(false);
-            setActiveNpcId(npc.id);
-            if (!npc.talkedToday) {
-              sfx.heart();
-              const nextNpcs = st.npcs.map((n) =>
-                n.id === npc.id
-                  ? { ...n, talkedToday: true, friendship: Math.min(5, (n.friendship || 0) + 1) }
-                  : n
-              );
-              const draft = { ...st, npcs: nextNpcs };
-              grantXp(draft, 5, npc.x, npc.y);
-              addParticle(npc.x, npc.y - 24, "💬 +5 XP", "#fff8b8");
-              setGameState(draft);
-              saveGameState(draft);
-            }
-            return;
+      for (const npc of st.npcs || []) {
+        const def = NPC_DEFS.find((d) => d.id === npc.id);
+        if (!def || (def.zone || "farm") !== zoneId) continue;
+        const dist = Math.hypot(npc.x - st.player.x, npc.y - st.player.y);
+        if (dist < TILE_SIZE * 1.65) {
+          setNpcJustFulfilled(false);
+          setActiveNpcId(npc.id);
+          if (!npc.talkedToday) {
+            sfx.heart();
+            const nextNpcs = st.npcs.map((n) =>
+              n.id === npc.id
+                ? { ...n, talkedToday: true, friendship: Math.min(5, (n.friendship || 0) + 1) }
+                : n
+            );
+            const draft = { ...st, npcs: nextNpcs };
+            grantXp(draft, 5, npc.x, npc.y);
+            addParticle(npc.x, npc.y - 24, "💬 +5 XP", "#fff8b8");
+            setGameState(draft);
+            saveGameState(draft);
           }
+          return;
         }
       }
 
@@ -449,9 +454,28 @@ export default function App() {
         return;
       }
 
-      // 3. Pazar Tezgahı -> Dükkanı aç
-      if (tile.type === "shop") {
+      // 3. Pazar Tezgahları (Bereket Vadisi, Orman Pazarı ve Kumsal Pazarı)
+      if (tile.type === "shop" || tile.type === "forest_shop" || tile.type === "beach_shop") {
         setShopOpen(true);
+        return;
+      }
+
+      // 3a. Orman Kamp Ateşi -> Günde 1 kez dinlen (+25 Enerji)
+      if (tile.type === "campfire") {
+        if (st.campRestedToday) {
+          showToast("🔥 Bugün kamp ateşinde dinlendin. Sıcaklığı hâlâ üstünde!");
+          return;
+        }
+        sfx.heart();
+        const draft = {
+          ...st,
+          campRestedToday: true,
+          energy: Math.min(st.maxEnergy, st.energy + 25),
+        };
+        addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, "🔥 +25 ⚡ Enerji!", "#ffe066");
+        showToast("🔥 Kamp ateşinin yanında dinlendin (+25 ⚡ Enerji)!");
+        setGameState(draft);
+        saveGameState(draft);
         return;
       }
 
@@ -1049,18 +1073,19 @@ export default function App() {
     const wx = e.clientX - rect.left + cameraRef.current.camX;
     const wy = e.clientY - rect.top + cameraRef.current.camY;
 
-    // Doğrudan bir köylüye tıklandıysa ve yakınsa konuş (sadece Bereket Vadisi'nde)
-    if ((stateRef.current.currentZone || "farm") === "farm") {
-      for (const npc of stateRef.current.npcs || []) {
-        if (Math.hypot(wx - npc.x, wy - npc.y) < 30) {
-          if (Math.hypot(npc.x - stateRef.current.player.x, npc.y - stateRef.current.player.y) < TILE_SIZE * 2.5) {
-            setNpcJustFulfilled(false);
-            setActiveNpcId(npc.id);
-          } else {
-            showToast("Konuşmak için komşunun yanına biraz daha yaklaş!");
-          }
-          return;
+    // Doğrudan aktif vadideki bir köylüye tıklandıysa ve yakınsa konuş
+    const curZone = stateRef.current.currentZone || "farm";
+    for (const npc of stateRef.current.npcs || []) {
+      const def = NPC_DEFS.find((d) => d.id === npc.id);
+      if (!def || (def.zone || "farm") !== curZone) continue;
+      if (Math.hypot(wx - npc.x, wy - npc.y) < 30) {
+        if (Math.hypot(npc.x - stateRef.current.player.x, npc.y - stateRef.current.player.y) < TILE_SIZE * 2.5) {
+          setNpcJustFulfilled(false);
+          setActiveNpcId(npc.id);
+        } else {
+          showToast("Konuşmak için komşunun yanına biraz daha yaklaş!");
         }
+        return;
       }
     }
     const c = Math.floor(wx / TILE_SIZE);
@@ -1416,6 +1441,32 @@ export default function App() {
     setSoundMuted(next);
   }
 
+  function handleContinueFromTitle(withMusic) {
+    setShowStartScreen(false);
+    if (withMusic && !isMusicPlaying()) {
+      startMusic();
+      setMusicOn(true);
+    }
+    showToast(`🌾 Hoş geldin ${gameState.farmerName || "Çiftçi"}! Bereketli hasatlar!`);
+  }
+
+  function handleStartNewFromTitle(farmerName, shirtColor, withMusic) {
+    if (hasSave && !window.confirm("Yeni bir çiftlik başlatmak istiyor musun? Mevcut kayıt sıfırlanacak.")) {
+      return;
+    }
+    localStorage.removeItem(SAVE_KEY);
+    const fresh = createInitialState(farmerName, shirtColor);
+    saveGameState(fresh);
+    setGameState(fresh);
+    setHasSave(true);
+    setShowStartScreen(false);
+    if (withMusic && !isMusicPlaying()) {
+      startMusic();
+      setMusicOn(true);
+    }
+    showToast(`🌱 ${farmerName} için yeni çiftlik kuruldu!`);
+  }
+
   function resetGame() {
     if (!window.confirm("Yeni bir çiftlik başlatmak istiyor musun? Mevcut kayıt sıfırlanacak.")) return;
     localStorage.removeItem(SAVE_KEY);
@@ -1441,7 +1492,17 @@ export default function App() {
     <div className="game-root">
       <canvas ref={canvasRef} className="game-canvas" onClick={handleCanvasClick} />
 
+      {showStartScreen && (
+        <StartScreen
+          hasSave={hasSave}
+          savedState={gameState}
+          onContinue={handleContinueFromTitle}
+          onStartNew={handleStartNewFromTitle}
+        />
+      )}
+
       {/* Sol Üst HUD */}
+      {!showStartScreen && (
       <div className="wood-panel hud-top-left">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: 800, fontSize: "14px" }}>
           <span>
@@ -1565,8 +1626,10 @@ export default function App() {
           />
         </div>
       </div>
+      )}
 
       {/* Sağ Üst Aksiyon Butonları */}
+      {!showStartScreen && (
       <div className="hud-top-right">
         <div className="hud-btn-row">
           <button type="button" onClick={() => setShopOpen(true)} className="farm-btn farm-btn-gold">
@@ -1612,11 +1675,13 @@ export default function App() {
           WASD: Yürü • Space/E veya Tık: İşlem • 1–9: Alet/Tohum • İskele: Balık 🎣 • Değirmen: Atölye 🏭
         </div>
       </div>
+      )}
 
       {/* Anlık Bildirim */}
       {toast && <div className="wood-panel toast-banner">{toast}</div>}
 
       {/* Alt Hotbar */}
+      {!showStartScreen && (
       <div className="wood-panel hotbar">
         {hotbar.map((slot, idx) => (
           <button
@@ -1632,8 +1697,10 @@ export default function App() {
           </button>
         ))}
       </div>
+      )}
 
       {/* Mobil & Tablet Dokunmatik Kontroller */}
+      {!showStartScreen && (
       <div className="mobile-controls">
         <div className="dpad">
           <span />
@@ -1684,6 +1751,7 @@ export default function App() {
           </button>
         </div>
       </div>
+      )}
 
       {shopOpen && (
         <ShopModal

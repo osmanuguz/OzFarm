@@ -22,9 +22,19 @@ import { createInitialNpcs, generateDailyRequests } from "./npcs";
 
 export const SAVE_KEY = "ozfarm_save_v2";
 
-export function createInitialState() {
+export function hasSavedGame() {
+  try {
+    return Boolean(localStorage.getItem(SAVE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534f") {
   const cropKeys = Object.keys(CROPS);
   return {
+    farmerName: farmerName || "Çiftçi",
+    shirtColor: shirtColor || "#d9534f",
     day: 1,
     seasonIndex: 0,
     minutes: 360, // 06:00
@@ -32,6 +42,7 @@ export function createInitialState() {
     currentZone: "farm", // farm | forest | beach
     visitedZones: ["farm"],
     wishedToday: false,
+    campRestedToday: false,
     gold: 160,
     level: 1,
     xp: 0,
@@ -185,21 +196,56 @@ export function loadSavedState() {
     }
 
     const initial = createInitialState();
+
+    // Orman ve Kumsal haritalarına yeni market/kamp ateşi/fener göçü
+    const migratedForest = (
+      Array.isArray(parsed.forestTiles) && parsed.forestTiles.length === MAP_ROWS
+        ? parsed.forestTiles
+        : createForestTiles()
+    ).map((row, r) =>
+      row.map((cell, c) => {
+        if (r >= 4 && r <= 5 && c >= 20 && c <= 22) return { ...cell, type: "forest_shop", forage: null };
+        if (r === 11 && c === 10) return { ...cell, type: "campfire", forage: null };
+        if (c === 21 && r >= 6 && r <= 9) return { ...cell, type: "path", forage: null };
+        return cell;
+      })
+    );
+
+    const migratedBeach = (
+      Array.isArray(parsed.beachTiles) && parsed.beachTiles.length === MAP_ROWS
+        ? parsed.beachTiles
+        : createBeachTiles()
+    ).map((row, r) =>
+      row.map((cell, c) => {
+        if (r >= 4 && r <= 5 && c >= 19 && c <= 21) return { ...cell, type: "beach_shop", forage: null };
+        if (r >= 2 && r <= 4 && c >= 4 && c <= 5) return { ...cell, type: "lighthouse", forage: null };
+        if (r === 6 && c >= 15 && c <= 20) return { ...cell, type: "path", forage: null };
+        return cell;
+      })
+    );
+
+    // Yeni vadi NPC'lerini (Bilge Ozan & Kaptan Mert) mevcut kayıtlı NPC listesine ekle
+    const baseNpcs = Array.isArray(parsed.npcs) && parsed.npcs.length > 0
+      ? parsed.npcs
+      : generateDailyRequests(createInitialNpcs(), Math.max(1, Number(parsed.level) || 1), (parsed.animals || []).length > 0);
+    const defaultNpcs = createInitialNpcs();
+    const existingIds = new Set(baseNpcs.map((n) => n.id));
+    const mergedNpcs = [...baseNpcs, ...defaultNpcs.filter((n) => !existingIds.has(n.id))];
+
     return {
       ...initial,
       ...parsed,
+      farmerName: parsed.farmerName || "Çiftçi",
+      shirtColor: parsed.shirtColor || "#d9534f",
       tiles: migratedTiles,
-      forestTiles: Array.isArray(parsed.forestTiles) && parsed.forestTiles.length === MAP_ROWS
-        ? parsed.forestTiles
-        : createForestTiles(),
-      beachTiles: Array.isArray(parsed.beachTiles) && parsed.beachTiles.length === MAP_ROWS
-        ? parsed.beachTiles
-        : createBeachTiles(),
+      forestTiles: migratedForest,
+      beachTiles: migratedBeach,
       currentZone: parsed.currentZone || "farm",
       visitedZones: Array.isArray(parsed.visitedZones) && parsed.visitedZones.length > 0
         ? parsed.visitedZones
         : ["farm"],
       wishedToday: Boolean(parsed.wishedToday),
+      campRestedToday: Boolean(parsed.campRestedToday),
       level: Math.max(1, Number(parsed.level) || 1),
       xp: Math.max(0, Number(parsed.xp) || 0),
       beehives: Math.max(0, Number(parsed.beehives) || 0),
@@ -209,9 +255,7 @@ export function loadSavedState() {
       unlockedParcels: Array.isArray(parsed.unlockedParcels) && parsed.unlockedParcels.length > 0
         ? parsed.unlockedParcels
         : ["p_start"],
-      npcs: Array.isArray(parsed.npcs) && parsed.npcs.length > 0
-        ? parsed.npcs
-        : generateDailyRequests(createInitialNpcs(), Math.max(1, Number(parsed.level) || 1), (parsed.animals || []).length > 0),
+      npcs: mergedNpcs,
       seeds: { ...initial.seeds, ...(parsed.seeds || {}) },
       produce: { ...initial.produce, ...(parsed.produce || {}) },
       upgrades: { ...initial.upgrades, ...(parsed.upgrades || {}) },
@@ -456,6 +500,7 @@ export function advanceDay(prev) {
     weather: nextWeather,
     currentZone: "farm",
     wishedToday: false,
+    campRestedToday: false,
     player: nextPlayer,
     gold: prev.gold + binEarned,
     energy: maxEnergy,
