@@ -7,6 +7,7 @@ import {
   BOARD_ORDERS,
   COOKING_RECIPES,
   CROPS,
+  FERTILIZER_PRICE,
   FISH_TYPES,
   FORAGE_ITEMS,
   FRUIT_TREES,
@@ -115,6 +116,16 @@ function buildHotbar(state) {
         count: qty,
       });
     }
+  }
+
+  if ((state.fertilizers || 0) > 0) {
+    slots.push({
+      id: "fertilizer",
+      kind: "fertilizer",
+      emoji: "🧪",
+      label: "Gübre",
+      count: state.fertilizers,
+    });
   }
 
   if (state.sprinklers > 0) {
@@ -1156,6 +1167,27 @@ export default function App() {
         showToast("🌾 Kuş Korkuluğu dikildi! Etrafındaki mahsuller daha kaliteli çıkacak.");
         setGameState(draft);
         saveGameState(draft);
+        return;
+      }
+
+      // 15. Bereket Gübresi Uygulama
+      if (active.kind === "fertilizer") {
+        if ((st.fertilizers || 0) <= 0) return;
+        if (tile.type !== "soil" || !tile.tilled || tile.fertilized) {
+          showToast("Gübreyi çapalanmış ve gübresiz bir toprağa dökebilirsin.");
+          return;
+        }
+        const zKeyF = getZoneTileKey(zoneId);
+        const nextTiles = activeTiles.map((row, rIdx) =>
+          rIdx === target.r
+            ? row.map((cell, cIdx) => (cIdx === target.c ? { ...cell, fertilized: true } : cell))
+            : row
+        );
+        const draft = { ...st, fertilizers: (st.fertilizers || 0) - 1, [zKeyF]: nextTiles };
+        sfx.plant();
+        addParticle(target.c * TILE_SIZE + 24, target.r * TILE_SIZE, "🧪 Gübrelendi! (2×)", "#a6f07a");
+        setGameState(draft);
+        saveGameState(draft);
       }
     },
     [addParticle, checkQuestsOnState, getTargetTile, grantXp, handleBuyParcel, handleSleep, showToast, travelToZone]
@@ -1610,6 +1642,17 @@ export default function App() {
       };
       saveGameState(next);
       showToast("💦 Otomatik Fıskiye çantana eklendi!");
+      return next;
+    });
+  }
+
+  function handleBuyFertilizer() {
+    setGameState((prev) => {
+      if (prev.gold < FERTILIZER_PRICE) return prev;
+      sfx.coin();
+      const next = { ...prev, gold: prev.gold - FERTILIZER_PRICE, fertilizers: (prev.fertilizers || 0) + 1 };
+      saveGameState(next);
+      showToast("🧪 Bereket Gübresi çantana eklendi!");
       return next;
     });
   }
@@ -2476,6 +2519,7 @@ export default function App() {
           onBuyAnimal={handleBuyAnimal}
           onBuySprinkler={handleBuySprinkler}
           onBuyBeehive={handleBuyBeehive}
+          onBuyFertilizer={handleBuyFertilizer}
           onBuySapling={handleBuySapling}
           onBuyLantern={handleBuyLantern}
           onBuyScarecrow={handleBuyScarecrow}

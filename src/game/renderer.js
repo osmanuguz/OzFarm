@@ -238,6 +238,61 @@ function drawCrop(ctx, x, y, crop, time) {
     ctx.beginPath();
     ctx.ellipse(x + 22, y + 20 + bob, 2.5, 5, -0.2, 0, Math.PI * 2);
     ctx.fill();
+  } else if (crop.id === "misir") {
+    ctx.fillStyle = "#3f8c3a";
+    ctx.fillRect(x + 21, y + 18, 6, 19);
+    ctx.fillStyle = "#f5d042";
+    ctx.beginPath();
+    ctx.ellipse(x + 24, y + 18 + bob, 6, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (crop.id === "aycicegi") {
+    ctx.fillStyle = "#367a32";
+    ctx.fillRect(x + 22, y + 20, 4, 17);
+    ctx.fillStyle = "#ffd22e";
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI * 2) / 8;
+      ctx.beginPath();
+      ctx.arc(x + 24 + Math.cos(a) * 8, y + 17 + Math.sin(a) * 8 + bob * 0.5, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#5c3416";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 17 + bob * 0.5, 6, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (crop.id === "uzum") {
+    ctx.fillStyle = "#3b8244";
+    ctx.beginPath();
+    ctx.arc(x + 24, y + 17, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#7c3fa8";
+    [
+      [19, 22],
+      [24, 23],
+      [29, 22],
+      [21, 28],
+      [27, 28],
+      [24, 33],
+    ].forEach(([dx, dy]) => {
+      ctx.beginPath();
+      ctx.arc(x + dx, y + dy + bob * 0.4, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (crop.id === "yildiz_meyvesi") {
+    ctx.fillStyle = "#ffe84d";
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+      const a2 = a + Math.PI / 5;
+      const px = x + 24 + Math.cos(a) * 12;
+      const py = y + 23 + Math.sin(a) * 12 + bob;
+      const ix = x + 24 + Math.cos(a2) * 5;
+      const iy = y + 23 + Math.sin(a2) * 5 + bob;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+      ctx.lineTo(ix, iy);
+    }
+    ctx.closePath();
+    ctx.fill();
   } else {
     // Çizgili Altın Kavun
     ctx.fillStyle = "#e8bc2c";
@@ -2359,6 +2414,12 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
           ctx.drawImage(atlas.soilRaw[v2], x, y);
           if (tile.tilled) {
             ctx.drawImage(tile.watered ? atlas.soilTilledWet : atlas.soilTilledDry, x, y);
+            if (tile.fertilized) {
+              ctx.fillStyle = "rgba(170, 245, 130, 0.72)";
+              ctx.fillRect(x + 11, y + 12, 3, 3);
+              ctx.fillRect(x + 31, y + 18, 3, 3);
+              ctx.fillRect(x + 18, y + 32, 3, 3);
+            }
           }
           if (tile.sprinkler) {
             drawSprinkler(ctx, x, y, time);

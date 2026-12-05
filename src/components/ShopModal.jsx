@@ -6,6 +6,7 @@ import {
   BEEHIVE_PRICE,
   COOKING_RECIPES,
   CROPS,
+  FERTILIZER_PRICE,
   FISH_TYPES,
   FORAGE_ITEMS,
   FRUIT_TREES,
@@ -30,6 +31,7 @@ export default function ShopModal({
   onBuyAnimal,
   onBuySprinkler,
   onBuyBeehive,
+  onBuyFertilizer,
   onBuySapling,
   onBuyLantern,
   onBuyScarecrow,
@@ -115,6 +117,36 @@ export default function ShopModal({
 
         {tab === "tohum" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div
+              style={{
+                background: "rgba(218, 247, 206, 0.8)",
+                border: "2px solid #3a8f3d",
+                borderRadius: "10px",
+                padding: "10px 12px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "10px",
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 800, fontSize: "14.5px" }}>
+                  🧪 Bereket Gübresi (Çantada: {state.fertilizers || 0})
+                </div>
+                <div style={{ fontSize: "12px", color: "#2d5a2e" }}>
+                  Çapalanmış toprağa dök: mahsul <strong>2× hızlı büyür</strong> ve Altın Kalite şansı +%22 artar!
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={state.gold < FERTILIZER_PRICE}
+                onClick={onBuyFertilizer}
+                className="farm-btn farm-btn-gold"
+              >
+                Al ({FERTILIZER_PRICE} 🪙)
+              </button>
+            </div>
             {Object.values(CROPS).map((c) => {
               const isBonus = c.id === state.bonusCropId;
               const owned = state.seeds[c.id] || 0;

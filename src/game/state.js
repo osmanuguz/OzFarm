@@ -92,6 +92,10 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       cilek: 0,
       balkabagi: 0,
       kavun: 0,
+      misir: 0,
+      aycicegi: 0,
+      uzum: 0,
+      yildiz_meyvesi: 0,
     },
     produce: {
       bugday: 0,
@@ -100,6 +104,10 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       cilek: 0,
       balkabagi: 0,
       kavun: 0,
+      misir: 0,
+      aycicegi: 0,
+      uzum: 0,
+      yildiz_meyvesi: 0,
       yumurta: 0,
       sut: 0,
       yun: 0,
@@ -151,6 +159,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     museumClaimed: [],
     sprinklers: 0,
     beehives: 0,
+    fertilizers: 0,
     lanterns: 0,
     scarecrows: 0,
     saplings: { elma_agaci: 0, kiraz_agaci: 0 },
@@ -322,6 +331,7 @@ export function loadSavedState() {
       level: Math.max(1, Number(parsed.level) || 1),
       xp: Math.max(0, Number(parsed.xp) || 0),
       beehives: Math.max(0, Number(parsed.beehives) || 0),
+      fertilizers: Math.max(0, Number(parsed.fertilizers) || 0),
       lanterns: Math.max(0, Number(parsed.lanterns) || 0),
       scarecrows: Math.max(0, Number(parsed.scarecrows) || 0),
       saplings: { ...initial.saplings, ...(parsed.saplings || {}) },
@@ -465,7 +475,8 @@ export function advanceDay(prev) {
       if (cell.crop && cell.watered) {
         const cropDef = CROPS[cell.crop.id];
         if (cropDef && cell.crop.age < cropDef.gun) {
-          cell.crop.age += 1;
+          const growthStep = cell.fertilized ? 2 : 1;
+          cell.crop.age = Math.min(cropDef.gun, cell.crop.age + growthStep);
           grownCount += 1;
           if (cell.crop.age >= cropDef.gun) readyCount += 1;
         }
@@ -800,8 +811,9 @@ export function rollHarvestQuality(state, tileR = null, tileC = null) {
   const luckBonus = state.dailyLuck === "bereketli" ? 0.14 : state.dailyLuck === "sansli" ? 0.07 : 0;
   const levelBonus = Math.min(0.22, ((state.level || 1) - 1) * 0.045);
   const scareBonus = nearScarecrow ? 0.18 : 0;
+  const fertBonus = tileR !== null && tileC !== null && state.tiles?.[tileR]?.[tileC]?.fertilized ? 0.22 : 0;
   const r = Math.random();
-  const goldChance = 0.08 + levelBonus * 0.6 + luckBonus + scareBonus;
+  const goldChance = 0.08 + levelBonus * 0.6 + luckBonus + scareBonus + fertBonus;
   const silverChance = goldChance + 0.18 + levelBonus * 0.4 + luckBonus * 0.5;
   if (r < goldChance) return { tier: "gold", label: "🌟 Altın Kalite", mult: 0.5, xpBonus: 12 };
   if (r < silverChance) return { tier: "silver", label: "⭐ Gümüş Kalite", mult: 0.25, xpBonus: 6 };
