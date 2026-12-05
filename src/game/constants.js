@@ -173,9 +173,18 @@ export const ZONES = {
     id: "house",
     ad: "Çiftlik Evi",
     emoji: "🏠",
-    aciklama: "Sıcak evin: yatakta uyu, mutfakta yemek pişir, odanı dekore et.",
+    aciklama: "Sıcak evin: yatakta uyu, mutfakta yemek pişir.",
+  },
+  greenhouse: {
+    id: "greenhouse",
+    ad: "Bereket Serası",
+    emoji: "🌿",
+    aciklama: "Her mevsimde 2 kat hızlı büyüyen 36 karelik özel cam sera!",
   },
 };
+
+export const GREENHOUSE_COST_GOLD = 600;
+export const GREENHOUSE_COST_STONE = 5;
 
 export const HOUSE_DECOR = {
   hali: { id: "hali", ad: "Anadolu Kilimi", emoji: "🧶", fiyat: 180, aciklama: "Salonun ortasına püsküllü sıcak dokuma kilim serer." },
@@ -894,6 +903,11 @@ export function createInitialTiles() {
         type = "pier";
       }
 
+      // Eski / Bereket Serası (sol alt: cols 1..2, rows 13..14)
+      if (r >= 13 && r <= 14 && c >= 1 && c <= 2) {
+        type = r === 14 && c === 2 ? "greenhouse_door" : "greenhouse_wall";
+      }
+
       // Dekoratif birkaç ağaç
       if (
         (r === 2 && c === 9) ||
@@ -1214,12 +1228,48 @@ export function createHouseTiles() {
   return tiles;
 }
 
+export function createGreenhouseTiles() {
+  const tiles = [];
+  for (let r = 0; r < MAP_ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < MAP_COLS; c++) {
+      let type = "void";
+      if (r >= 5 && r <= 14 && c >= 9 && c <= 20) {
+        const isWall = r === 5 || r === 14 || c === 9 || c === 20;
+        type = isWall ? "wall" : "path";
+      }
+      // Ortada 6x6 = 36 karelik 2× hızlı sera toprağı (cols 12..17, rows 7..12)
+      if (r >= 7 && r <= 12 && c >= 12 && c <= 17) {
+        type = "soil";
+      }
+      // Çıkış kapısı (alt orta)
+      if (r === 14 && (c === 14 || c === 15)) {
+        type = "gate_farm_from_greenhouse";
+      }
+      row.push({
+        type,
+        decor: null,
+        tilled: type === "soil",
+        watered: false,
+        crop: null,
+        sprinkler: false,
+        beehive: false,
+        hasHoney: false,
+        forage: null,
+      });
+    }
+    tiles.push(row);
+  }
+  return tiles;
+}
+
 export function isTileSolid(tile) {
   if (!tile) return true;
   return (
     tile.type === "tree" ||
     tile.type === "water" ||
     tile.type === "house" ||
+    tile.type === "greenhouse_wall" ||
     tile.type === "shop" ||
     tile.type === "forest_shop" ||
     tile.type === "beach_shop" ||

@@ -14,6 +14,7 @@ import {
   TILE_SIZE,
   createBeachTiles,
   createForestTiles,
+  createGreenhouseTiles,
   createHouseTiles,
   createInitialTiles,
   createMountainTiles,
@@ -71,6 +72,8 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     beachTiles: createBeachTiles(),
     mountainTiles: createMountainTiles(),
     houseTiles: createHouseTiles(),
+    greenhouseTiles: createGreenhouseTiles(),
+    greenhouseRepaired: false,
     houseDecor: {
       hali: false,
       bitki: false,
@@ -210,6 +213,9 @@ export function loadSavedState() {
         if (r >= 2 && r <= 3 && c >= 10 && c <= 11) return { ...base, type: "mill" };
         if (r >= 2 && r <= 3 && c >= 18 && c <= 19) return { ...base, type: "mine" };
         if (r === 15 && (c === 21 || c === 22)) return { ...base, type: "pier" };
+        if (r >= 13 && r <= 14 && c >= 1 && c <= 2) {
+          return { ...base, type: r === 14 && c === 2 ? "greenhouse_door" : "greenhouse_wall", forage: null };
+        }
         if (c === 0 && (r === 9 || r === 10)) return { ...base, type: "gate_forest" };
         if (r === MAP_ROWS - 1 && (c === 13 || c === 14)) return { ...base, type: "gate_beach" };
         if (r === 0 && (c === 11 || c === 12)) return { ...base, type: "gate_mountain" };
@@ -286,6 +292,10 @@ export function loadSavedState() {
         ? parsed.mountainTiles
         : createMountainTiles(),
       houseTiles: createHouseTiles(),
+      greenhouseTiles: Array.isArray(parsed.greenhouseTiles) && parsed.greenhouseTiles.length === MAP_ROWS
+        ? parsed.greenhouseTiles
+        : createGreenhouseTiles(),
+      greenhouseRepaired: Boolean(parsed.greenhouseRepaired),
       hotspringUsedToday: Boolean(parsed.hotspringUsedToday),
       festivalDoneToday: Boolean(parsed.festivalDoneToday),
       trophies: Math.max(0, Number(parsed.trophies) || 0),
@@ -495,6 +505,40 @@ export function advanceDay(prev) {
     nextTiles[fr][fc].forage = foragePool[Math.floor(Math.random() * foragePool.length)];
   }
 
+  // Sera içi mahsulleri her sabah 2 KAT HIZLI (+2 gün) büyüsün!
+  const nextGreenhouseTiles = (prev.greenhouseTiles || createGreenhouseTiles()).map((row) =>
+    row.map((cell) => ({ ...cell, crop: cell.crop ? { ...cell.crop } : null }))
+  );
+  for (let r = 0; r < MAP_ROWS; r++) {
+    for (let c = 0; c < MAP_COLS; c++) {
+      const cell = nextGreenhouseTiles[r][c];
+      if (cell.crop && cell.watered) {
+        const cropDef = CROPS[cell.crop.id];
+        if (cropDef && cell.crop.age < cropDef.gun) {
+          cell.crop.age = Math.min(cropDef.gun, cell.crop.age + 2);
+          grownCount += 1;
+          if (cell.crop.age >= cropDef.gun) readyCount += 1;
+        }
+      }
+      cell.watered = false;
+    }
+  }
+  for (let r = 0; r < MAP_ROWS; r++) {
+    for (let c = 0; c < MAP_COLS; c++) {
+      if (nextGreenhouseTiles[r][c].sprinkler) {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nextGreenhouseTiles[nr]?.[nc]?.tilled) {
+              nextGreenhouseTiles[nr][nc].watered = true;
+            }
+          }
+        }
+      }
+    }
+  }
+
   // Hayvanlar her sabah ürün versin
   let animalProductsReady = 0;
   const nextAnimals = prev.animals.map((a) => {
@@ -592,6 +636,7 @@ export function advanceDay(prev) {
     forestTiles: nextForestTiles,
     beachTiles: nextBeachTiles,
     mountainTiles: nextMountainTiles,
+    greenhouseTiles: nextGreenhouseTiles,
     animals: nextAnimals,
     npcs: nextNpcs,
     pet: nextPet,

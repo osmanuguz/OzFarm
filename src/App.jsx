@@ -10,6 +10,8 @@ import {
   FISH_TYPES,
   FORAGE_ITEMS,
   FRUIT_TREES,
+  GREENHOUSE_COST_GOLD,
+  GREENHOUSE_COST_STONE,
   HOUSE_DECOR,
   LAND_PARCELS,
   LANTERN_PRICE,
@@ -75,6 +77,7 @@ function getActiveTiles(st) {
   if (z === "beach") return st.beachTiles || st.tiles;
   if (z === "mountain") return st.mountainTiles || st.tiles;
   if (z === "house") return st.houseTiles || st.tiles;
+  if (z === "greenhouse") return st.greenhouseTiles || st.tiles;
   return st.tiles;
 }
 
@@ -82,6 +85,7 @@ function getZoneTileKey(zoneId) {
   if (zoneId === "forest") return "forestTiles";
   if (zoneId === "beach") return "beachTiles";
   if (zoneId === "mountain") return "mountainTiles";
+  if (zoneId === "greenhouse") return "greenhouseTiles";
   return "tiles";
 }
 
@@ -366,6 +370,35 @@ export default function App() {
         return;
       }
 
+      // -0.8. Sera kapısı (onar veya içeri gir!)
+      if (zoneId === "farm" && (targetTileEarly?.type === "greenhouse_door" || targetTileEarly?.type === "greenhouse_wall")) {
+        if (st.greenhouseRepaired) {
+          travelToZone("greenhouse", 14.5, 13.2, "up");
+          return;
+        }
+        const stoneQty = st.produce.tas || 0;
+        if (st.gold >= GREENHOUSE_COST_GOLD && stoneQty >= GREENHOUSE_COST_STONE) {
+          sfx.quest();
+          const draft = {
+            ...st,
+            gold: st.gold - GREENHOUSE_COST_GOLD,
+            produce: { ...st.produce, tas: stoneQty - GREENHOUSE_COST_STONE },
+            greenhouseRepaired: true,
+          };
+          grantXp(draft, 80, st.player.x, st.player.y);
+          addParticle(2 * TILE_SIZE, 13.5 * TILE_SIZE, "🌿 SERA ONARILDI!", "#9be564");
+          showToast("🌿 Bereket Serası onarıldı! İçindeki mahsuller 2 kat hızlı büyür!");
+          setGameState(draft);
+          saveGameState(draft);
+        } else {
+          sfx.error();
+          showToast(
+            `🔒 Serayı onarmak için ${GREENHOUSE_COST_GOLD} 🪙 ve ${GREENHOUSE_COST_STONE}× 🪨 Vadi Taşı (Maden'den çıkar) gerekiyor!`
+          );
+        }
+        return;
+      }
+
       // -0.5. Gezgin Tüccar Arabası yakınsa tüccar dükkanını aç
       if (zoneId === "farm" && isMerchantDay(st.day) && Math.hypot(pCol - 19, pRow - 10.8) < 2.5) {
         setMerchantOpen(true);
@@ -492,6 +525,10 @@ export default function App() {
         travelToZone("farm", 5.5, 6.4, "down");
         return;
       }
+      if (tile.type === "gate_farm_from_greenhouse") {
+        travelToZone("farm", 3.2, 14.5, "right");
+        return;
+      }
       if (tile.type === "gate_mountain") {
         travelToZone("mountain", 12, 17.8, "up");
         return;
@@ -547,8 +584,8 @@ export default function App() {
         return;
       }
 
-      // 1b. Kilitli bir arazi parseline etkileşim -> doğrudan satın al veya uyar
-      if (tile.type === "soil") {
+      // 1b. Kilitli bir arazi parseline etkileşim -> doğrudan satın al veya uyar (sadece Bereket Vadisi'nde)
+      if (zoneId === "farm" && tile.type === "soil") {
         const parcel = getParcelAt(target.r, target.c);
         if (parcel && !st.unlockedParcels.includes(parcel.id)) {
           if (st.gold >= parcel.fiyat) {
@@ -743,7 +780,8 @@ export default function App() {
       if (tile.crop) {
         const cropDef = CROPS[tile.crop.id];
         if (cropDef && tile.crop.age >= cropDef.gun) {
-          const nextTiles = st.tiles.map((row, rIdx) =>
+          const zKey = getZoneTileKey(zoneId);
+          const nextTiles = activeTiles.map((row, rIdx) =>
             rIdx === target.r
               ? row.map((cell, cIdx) => (cIdx === target.c ? { ...cell, crop: null } : cell))
               : row
@@ -757,7 +795,7 @@ export default function App() {
           const draft = {
             ...st,
             gold: st.gold + qualityBonusGold,
-            tiles: nextTiles,
+            [zKey]: nextTiles,
             produce: nextProduce,
             stats: {
               ...st.stats,
@@ -858,7 +896,8 @@ export default function App() {
         }
 
         let wateredAny = 0;
-        const nextTiles = st.tiles.map((row) => row.map((cell) => ({ ...cell })));
+        const zKeyWater = getZoneTileKey(zoneId);
+        const nextTiles = activeTiles.map((row) => row.map((cell) => ({ ...cell })));
         for (const t of targets) {
           if (t.r >= 0 && t.r < MAP_ROWS && t.c >= 0 && t.c < MAP_COLS) {
             const cell = nextTiles[t.r][t.c];
@@ -874,7 +913,7 @@ export default function App() {
             ...st,
             water: Math.max(0, st.water - 1),
             energy: Math.max(0, st.energy - 2),
-            tiles: nextTiles,
+            [zKeyWater]: nextTiles,
             stats: { ...st.stats, watered: st.stats.watered + wateredAny },
           };
           grantXp(draft, 4 * wateredAny, target.c * TILE_SIZE + 24, target.r * TILE_SIZE);
@@ -902,7 +941,8 @@ export default function App() {
           showToast("Bu kare zaten dolu.");
           return;
         }
-        const nextTiles = st.tiles.map((row, rIdx) =>
+        const zKeySeed = getZoneTileKey(zoneId);
+        const nextTiles = activeTiles.map((row, rIdx) =>
           rIdx === target.r
             ? row.map((cell, cIdx) =>
                 cIdx === target.c ? { ...cell, crop: { id: active.id, age: 0 } } : cell
@@ -911,7 +951,7 @@ export default function App() {
         );
         const draft = {
           ...st,
-          tiles: nextTiles,
+          [zKeySeed]: nextTiles,
           seeds: { ...st.seeds, [active.id]: seedQty - 1 },
           stats: { ...st.stats, planted: st.stats.planted + 1 },
         };
@@ -1204,6 +1244,8 @@ export default function App() {
               travelToZone("farm", 13.5, 17.8, "up");
             } else if (stepTile?.type === "gate_farm_from_house") {
               travelToZone("farm", 5.5, 6.4, "down");
+            } else if (stepTile?.type === "gate_farm_from_greenhouse") {
+              travelToZone("farm", 3.2, 14.5, "right");
             } else if (stepTile?.type === "gate_mountain") {
               travelToZone("mountain", 12, 17.8, "up");
             } else if (stepTile?.type === "gate_farm_from_mountain") {
