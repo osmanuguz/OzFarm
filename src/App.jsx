@@ -62,6 +62,7 @@ import KitchenModal from "./components/KitchenModal";
 import FestivalModal from "./components/FestivalModal";
 import SaveTransferModal from "./components/SaveTransferModal";
 import MerchantModal from "./components/MerchantModal";
+import SkillsModal, { getSkillPointsEarned } from "./components/SkillsModal";
 import StartScreen from "./components/StartScreen";
 import { NPC_DEFS } from "./game/npcs";
 
@@ -194,6 +195,7 @@ export default function App() {
   const [festivalOpen, setFestivalOpen] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [merchantOpen, setMerchantOpen] = useState(false);
+  const [skillsOpen, setSkillsOpen] = useState(false);
   const [daySummary, setDaySummary] = useState(null);
   const [activeNpcId, setActiveNpcId] = useState(null);
   const [npcJustFulfilled, setNpcJustFulfilled] = useState(false);
@@ -213,6 +215,7 @@ export default function App() {
       festivalOpen ||
       saveModalOpen ||
       merchantOpen ||
+      skillsOpen ||
       daySummary ||
       activeNpcId
   );
@@ -1104,6 +1107,7 @@ export default function App() {
           setFestivalOpen(false);
           setSaveModalOpen(false);
           setMerchantOpen(false);
+          setSkillsOpen(false);
           setActiveNpcId(null);
         }
         return;
@@ -1441,7 +1445,7 @@ export default function App() {
       const current = prev.produce[itemId] || 0;
       const count = Math.min(current, qty);
       if (count <= 0) return prev;
-      const earned = count * getSellPrice(itemId, prev.bonusCropId, isFestivalDay(prev.day));
+      const earned = count * getSellPrice(itemId, prev.bonusCropId, isFestivalDay(prev.day), prev.skills);
       sfx.coin();
       const draft = {
         ...prev,
@@ -1462,7 +1466,7 @@ export default function App() {
       const nextProduce = { ...prev.produce };
       for (const [k, qty] of Object.entries(nextProduce)) {
         if (qty > 0) {
-          earned += qty * getSellPrice(k, prev.bonusCropId, festival);
+          earned += qty * getSellPrice(k, prev.bonusCropId, festival, prev.skills);
           nextProduce[k] = 0;
         }
       }
@@ -1594,21 +1598,26 @@ export default function App() {
 
   function handleMineLoot(mineral) {
     setGameState((prev) => {
+      const minerSkill = Boolean(prev.skills?.maden_kasifi);
+      const energyCost = minerSkill ? 2 : 3;
+      const doubleDrop = mineral && minerSkill && Math.random() < 0.3;
+      const qtyAdd = doubleDrop ? 2 : 1;
       const draft = {
         ...prev,
-        energy: Math.max(0, prev.energy - 3),
+        energy: Math.max(0, prev.energy - energyCost),
         produce: mineral
-          ? { ...prev.produce, [mineral.id]: (prev.produce[mineral.id] || 0) + 1 }
+          ? { ...prev.produce, [mineral.id]: (prev.produce[mineral.id] || 0) + qtyAdd }
           : prev.produce,
         stats: {
           ...prev.stats,
-          mined: (prev.stats.mined || 0) + (mineral ? 1 : 0),
+          mined: (prev.stats.mined || 0) + (mineral ? qtyAdd : 0),
         },
       };
       if (mineral) {
         markDiscovered(draft, mineral.id);
         grantXp(draft, mineral.xp, prev.player.x, prev.player.y);
         checkQuestsOnState(draft);
+        if (doubleDrop) showToast(`⛏️ Maden Kaşifi: Çift ${mineral.emoji} ${mineral.ad}!`);
       }
       saveGameState(draft);
       return draft;
@@ -1856,6 +1865,20 @@ export default function App() {
       checkQuestsOnState(draft);
       saveGameState(draft);
       return draft;
+    });
+  }
+
+  function handleUnlockSkill(skillId) {
+    setGameState((prev) => {
+      const skills = prev.skills || {};
+      if (skills[skillId]) return prev;
+      const unlocked = Object.values(skills).filter(Boolean).length;
+      if (getSkillPointsEarned(prev.level) <= unlocked) return prev;
+      sfx.quest();
+      const next = { ...prev, skills: { ...skills, [skillId]: true } };
+      saveGameState(next);
+      showToast("⚡ Yeni uzmanlık yeteneği aktif edildi!");
+      return next;
     });
   }
 
@@ -2120,8 +2143,32 @@ export default function App() {
           </span>
         </div>
 
-        <div style={{ fontSize: "11.5px", fontWeight: 700, display: "flex", justifyContent: "space-between" }}>
-          <span>⭐ Seviye {gameState.level}</span>
+        <div style={{ fontSize: "11.5px", fontWeight: 700, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => setSkillsOpen(true)}
+            style={{
+              border: "none",
+              background:
+                getSkillPointsEarned(gameState.level) >
+                Object.values(gameState.skills || {}).filter(Boolean).length
+                  ? "#f2b705"
+                  : "rgba(107,62,31,0.14)",
+              color: "#362214",
+              borderRadius: "6px",
+              padding: "1px 6px",
+              fontSize: "11px",
+              fontWeight: 800,
+              cursor: "pointer",
+            }}
+            title="Yetenek Ağacı & Uzmanlıklar"
+          >
+            ⭐ Sv.{gameState.level} • ⚡ Yetenek
+            {getSkillPointsEarned(gameState.level) >
+            Object.values(gameState.skills || {}).filter(Boolean).length
+              ? " (+1!)"
+              : ""}
+          </button>
           <span>
             {gameState.xp}/{xpNeeded} XP
           </span>
@@ -2364,6 +2411,14 @@ export default function App() {
           state={gameState}
           onClose={() => setFestivalOpen(false)}
           onFinishContest={handleFinishFestival}
+        />
+      )}
+
+      {skillsOpen && (
+        <SkillsModal
+          state={gameState}
+          onClose={() => setSkillsOpen(false)}
+          onUnlockSkill={handleUnlockSkill}
         />
       )}
 

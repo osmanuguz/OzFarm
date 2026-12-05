@@ -166,6 +166,12 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       enerji2: false,
       at: false,
     },
+    skills: {
+      toprak_ustasi: false,
+      gol_efsanesi: false,
+      maden_kasifi: false,
+      zanaat_dehasi: false,
+    },
     ridingHorse: false,
     animals: [], // { id, type, name, x, y, vx, vy, hasProduct, pettedToday }
     npcs: generateDailyRequests(createInitialNpcs(), 1, false),
@@ -325,6 +331,7 @@ export function loadSavedState() {
       seeds: { ...initial.seeds, ...(parsed.seeds || {}) },
       produce: { ...initial.produce, ...(parsed.produce || {}) },
       upgrades: { ...initial.upgrades, ...(parsed.upgrades || {}) },
+      skills: { ...initial.skills, ...(parsed.skills || {}) },
       stats: { ...initial.stats, ...(parsed.stats || {}) },
     };
   } catch {
@@ -374,19 +381,23 @@ export function markDiscovered(draft, itemId) {
   }
 }
 
-export function getSellPrice(itemId, bonusCropId, isFestival = false) {
+export function getSellPrice(itemId, bonusCropId, isFestival = false, skills = null) {
   let price = 10;
   if (CROPS[itemId]) {
     const base = CROPS[itemId].satisFiyat;
     price = itemId === bonusCropId ? Math.round(base * 1.35) : base;
+    if (skills?.toprak_ustasi) price = Math.round(price * 1.2);
   } else if (ANIMAL_PRODUCTS[itemId]) {
     price = ANIMAL_PRODUCTS[itemId].satisFiyat;
   } else if (FISH_TYPES[itemId]) {
     price = FISH_TYPES[itemId].satisFiyat;
+    if (skills?.gol_efsanesi) price = Math.round(price * 1.2);
   } else if (ARTISAN_RECIPES[itemId]) {
     price = ARTISAN_RECIPES[itemId].satisFiyat;
+    if (skills?.zanaat_dehasi) price = Math.round(price * 1.25);
   } else if (COOKING_RECIPES[itemId]) {
     price = COOKING_RECIPES[itemId].satisFiyat;
+    if (skills?.zanaat_dehasi) price = Math.round(price * 1.25);
   } else if (MINERALS[itemId]) {
     price = MINERALS[itemId].satisFiyat;
   } else if (FORAGE_ITEMS[itemId]) {

@@ -50,7 +50,7 @@ export default function ShopModal({
   ].filter((item) => item.qty > 0);
 
   const totalSellValue = sellableItems.reduce(
-    (sum, item) => sum + item.qty * getSellPrice(item.id, state.bonusCropId, festival),
+    (sum, item) => sum + item.qty * getSellPrice(item.id, state.bonusCropId, festival, state.skills),
     0
   );
 
@@ -183,7 +183,7 @@ export default function ShopModal({
                   </button>
                 </div>
                 {sellableItems.map((item) => {
-                  const price = getSellPrice(item.id, state.bonusCropId, festival);
+                  const price = getSellPrice(item.id, state.bonusCropId, festival, state.skills);
                   return (
                     <div
                       key={item.id}

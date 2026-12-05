@@ -484,6 +484,33 @@ export function isMerchantDay(day) {
   return day === 1 || (day > 0 && day % 5 === 0);
 }
 
+export const SKILLS = [
+  {
+    id: "toprak_ustasi",
+    ad: "Toprak Ustası",
+    emoji: "🌾",
+    aciklama: "Tüm tarla mahsulleri +%20 daha yüksek fiyata satılır!",
+  },
+  {
+    id: "gol_efsanesi",
+    ad: "Göl Efsanesi",
+    emoji: "🎣",
+    aciklama: "Balık tutarken yeşil yakalama alanı %35 büyür ve balıklar +%20 daha değerli olur!",
+  },
+  {
+    id: "maden_kasifi",
+    ad: "Maden Kaşifi",
+    emoji: "⛏️",
+    aciklama: "Madende kaya kırmak 3 yerine 2 ⚡ harcar ve %30 şansla çift cevher çıkar!",
+  },
+  {
+    id: "zanaat_dehasi",
+    ad: "Zanaat Dehası",
+    emoji: "🏭",
+    aciklama: "Değirmen atölyesi ürünleri ve ev yemekleri +%25 daha pahalı satılır!",
+  },
+];
+
 export const BOARD_ORDERS = [
   {
     id: "bo_firin",
