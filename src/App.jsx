@@ -315,6 +315,7 @@ export default function App() {
       const draft = {
         ...st,
         currentZone: targetZone,
+        ridingHorse: targetZone === "house" ? false : st.ridingHorse,
         visitedZones: nextVisited,
         player: { ...st.player, x: px, y: py, dir, step: 0 },
         pet: nextPet,
@@ -1065,6 +1066,14 @@ export default function App() {
         setQuestsOpen((p) => !p);
       } else if (k === "k") {
         setCollectionOpen((p) => !p);
+      } else if (k === "h") {
+        setGameState((prev) => {
+          if (!prev.upgrades?.at || prev.currentZone === "house") return prev;
+          const nextRide = !prev.ridingHorse;
+          sfx.heart();
+          showToast(nextRide ? "🐴 Çiftlik Atına bindin! (2× Hız)" : "🐴 Attan indin.");
+          return { ...prev, ridingHorse: nextRide };
+        });
       } else if (k >= "1" && k <= "9") {
         const idx = Number(k) - 1;
         setGameState((prev) => {
@@ -1138,7 +1147,12 @@ export default function App() {
             const len = Math.hypot(dx, dy);
             dx /= len;
             dy /= len;
-            const speed = st.upgrades.bot ? 230 : 170;
+            const speed =
+              st.ridingHorse && st.currentZone !== "house"
+                ? 315
+                : st.upgrades.bot
+                  ? 230
+                  : 170;
             const nx = st.player.x + dx * speed * dt;
             const ny = st.player.y + dy * speed * dt;
 
@@ -2013,6 +2027,22 @@ export default function App() {
             📜 Görevler ({gameState.completedQuests.length}/{QUESTS.length})
             {activeNeighborReqCount > 0 ? ` • ❗${activeNeighborReqCount}` : ""}
           </button>
+          {gameState.upgrades?.at && gameState.currentZone !== "house" && (
+            <button
+              type="button"
+              onClick={() =>
+                setGameState((p) => {
+                  const r = !p.ridingHorse;
+                  sfx.heart();
+                  showToast(r ? "🐴 Ata bindin!" : "🐴 Attan indin.");
+                  return { ...p, ridingHorse: r };
+                })
+              }
+              className={`farm-btn ${gameState.ridingHorse ? "farm-btn-primary" : ""}`}
+            >
+              🐴 {gameState.ridingHorse ? "Attan İn" : "Ata Bin [H]"}
+            </button>
+          )}
           <button type="button" onClick={handleSleep} className="farm-btn farm-btn-primary">
             🌙 Uyu (Yeni Gün)
           </button>

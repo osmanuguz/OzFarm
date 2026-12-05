@@ -159,7 +159,9 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       bot: false,
       sulama2: false,
       enerji2: false,
+      at: false,
     },
+    ridingHorse: false,
     animals: [], // { id, type, name, x, y, vx, vy, hasProduct, pettedToday }
     npcs: generateDailyRequests(createInitialNpcs(), 1, false),
     shippingBin: {}, // { itemId: qty }

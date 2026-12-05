@@ -1992,21 +1992,60 @@ function drawNpc(ctx, npc, time, playerNear) {
   }
 }
 
-function drawPlayer(ctx, player, time, shirtColor = "#d9534f") {
+function drawPlayer(ctx, player, time, shirtColor = "#d9534f", ridingHorse = false) {
   const walking = player.step > 0;
-  const bob = walking ? Math.abs(Math.sin(time * 12)) * 2.5 : 0;
+  const bob = walking ? Math.abs(Math.sin(time * (ridingHorse ? 16 : 12))) * (ridingHorse ? 3.5 : 2.5) : 0;
   const x = player.x;
-  const y = player.y - bob;
+  const y = player.y - bob - (ridingHorse ? 9 : 0);
 
-  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
-  ctx.beginPath();
-  ctx.ellipse(player.x, player.y + 15, 13, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (ridingHorse) {
+    // At zemin gölgesi
+    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + 16, 20, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-  const legOffset = walking ? Math.sin(time * 12) * 3 : 0;
-  ctx.fillStyle = "#34495e";
-  ctx.fillRect(x - 7, y + 6 + legOffset, 5, 9);
-  ctx.fillRect(x + 2, y + 6 - legOffset, 5, 9);
+    // At bacakları (dörtnala animasyon)
+    const gallop = walking ? Math.sin(time * 16) * 5 : 0;
+    ctx.fillStyle = "#5c3417";
+    ctx.fillRect(x - 14, player.y + 4 + gallop, 4, 11);
+    ctx.fillRect(x - 6, player.y + 4 - gallop, 4, 11);
+    ctx.fillRect(x + 6, player.y + 4 - gallop, 4, 11);
+    ctx.fillRect(x + 12, player.y + 4 + gallop, 4, 11);
+
+    // At gövdesi, kuyruk ve yele
+    const faceLeft = player.dir === "left";
+    const headX = faceLeft ? x - 18 : x + 18;
+    const tailX = faceLeft ? x + 18 : x - 18;
+    ctx.fillStyle = "#3a1e0b";
+    ctx.beginPath();
+    ctx.ellipse(tailX, player.y - 1 - bob * 0.5, 4, 8, faceLeft ? -0.3 : 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#8c5227";
+    ctx.beginPath();
+    ctx.roundRect(x - 17, player.y - 8 - bob * 0.6, 34, 15, 7);
+    ctx.fill();
+    // Eyer
+    ctx.fillStyle = "#c43b31";
+    ctx.fillRect(x - 8, player.y - 9 - bob * 0.6, 16, 6);
+    // At başı & kulak
+    ctx.fillStyle = "#8c5227";
+    ctx.beginPath();
+    ctx.ellipse(headX, player.y - 13 - bob * 0.6, 7.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#3a1e0b";
+    ctx.fillRect(headX - 2, player.y - 19 - bob * 0.6, 4, 4);
+  } else {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + 15, 13, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const legOffset = walking ? Math.sin(time * 12) * 3 : 0;
+    ctx.fillStyle = "#34495e";
+    ctx.fillRect(x - 7, y + 6 + legOffset, 5, 9);
+    ctx.fillRect(x + 2, y + 6 - legOffset, 5, 9);
+  }
 
   ctx.fillStyle = "#2e6da4";
   ctx.beginPath();
@@ -2401,7 +2440,7 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
   }
 
   // 6. Oyuncu
-  drawPlayer(ctx, state.player, time, state.shirtColor || "#d9534f");
+  drawPlayer(ctx, state.player, time, state.shirtColor || "#d9534f", Boolean(state.ridingHorse && zoneId !== "house"));
 
   // 7. Etkileşim ipuçları
   const pCol = Math.floor(state.player.x / TILE_SIZE);

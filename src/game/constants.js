@@ -455,6 +455,13 @@ export const UPGRADES = {
     fiyat: 450,
     aciklama: "Maksimum enerjini 100'den 160'a yükseltir.",
   },
+  at: {
+    id: "at",
+    ad: "Çiftlik Atı",
+    emoji: "🐴",
+    fiyat: 750,
+    aciklama: "Tek tuşla [H] binip tüm vadiler arasında neredeyse 2 kat hızlı gez!",
+  },
 };
 
 export const SPRINKLER_PRICE = 140;
