@@ -2874,6 +2874,52 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   }
 
+  // 11b. Bulutlu sabahlarda zarif gökkuşağı & gece kayan yıldız (dış vadilerde, 0 yük)
+  if (zoneId !== "house" && zoneId !== "greenhouse") {
+    if (state.weather === "bulutlu" && state.minutes < 960) {
+      const rbColors = [
+        "rgba(255, 95, 95, 0.14)",
+        "rgba(255, 190, 75, 0.14)",
+        "rgba(120, 225, 110, 0.14)",
+        "rgba(90, 185, 255, 0.14)",
+        "rgba(175, 115, 255, 0.14)",
+      ];
+      ctx.save();
+      ctx.lineWidth = 7;
+      rbColors.forEach((col, i) => {
+        ctx.strokeStyle = col;
+        ctx.beginPath();
+        ctx.arc(canvasWidth * 0.55, canvasHeight * 0.42, 210 - i * 8, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    if (state.minutes >= 1170) {
+      const cycle = time % 11;
+      if (cycle < 1.2) {
+        const p = cycle / 1.2;
+        const sx = canvasWidth * (0.2 + p * 0.55);
+        const sy = canvasHeight * (0.08 + p * 0.24);
+        ctx.save();
+        const grad = ctx.createLinearGradient(sx, sy, sx - 70, sy - 30);
+        grad.addColorStop(0, "rgba(255, 250, 200, 0.92)");
+        grad.addColorStop(1, "rgba(255, 250, 200, 0)");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - 70, sy - 30);
+        ctx.stroke();
+        ctx.fillStyle = "#fffde0";
+        ctx.beginPath();
+        ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
   // Çok hafif sinematik kenar derinliği (vinyet — tek draw call)
   const vig = ctx.createRadialGradient(
     canvasWidth * 0.5,

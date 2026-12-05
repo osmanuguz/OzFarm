@@ -68,6 +68,13 @@ export default function CollectionModal({ state, onClose, onDonateMuseum }) {
           >
             🏛️ Vadi Müzesi ({donatedSet.size}/{MUSEUM_ITEM_IDS.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setTab("karne")}
+            className={`farm-btn ${tab === "karne" ? "farm-btn-primary" : ""}`}
+          >
+            📊 Çiftlik Karnesi
+          </button>
         </div>
 
         {tab === "koleksiyon" && (
@@ -219,6 +226,65 @@ export default function CollectionModal({ state, onClose, onDonateMuseum }) {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {tab === "karne" && (
+          <div>
+            <div
+              style={{
+                background: "linear-gradient(90deg, rgba(255,244,200,0.9), rgba(215,245,210,0.9))",
+                border: "2px solid #c99738",
+                borderRadius: "10px",
+                padding: "11px 14px",
+                marginBottom: "12px",
+                fontWeight: 800,
+                fontSize: "14px",
+                color: "#4a2a12",
+              }}
+            >
+              🏅 Çiftlik Unvanı:{" "}
+              {state.level >= 8
+                ? "🌟 Bereket Vadisi Efsanesi"
+                : state.level >= 5
+                  ? "🌾 Usta Çiftçi"
+                  : state.level >= 3
+                    ? "🌱 Gelişen Çiftçi"
+                    : "🐣 Yeni Çiftçi"}{" "}
+              • {state.farmerName || "Çiftçi"} (Gün {state.day})
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "8px" }}>
+              {[
+                ["💰 Toplam Gelir", `${state.stats?.totalEarned || 0} 🪙`],
+                ["🌾 Hasat Edilen Mahsul", `${state.stats?.harvested || 0}`],
+                ["🌟 Altın Kalite Ürün", `${state.stats?.goldQuality || 0}`],
+                ["🐟 Tutulan Balık", `${state.stats?.fishCaught || 0}`],
+                ["⛏️ Çıkarılan Cevher", `${state.stats?.mined || 0} (Kat ${state.maxMineFloor || 1})`],
+                ["🏭 Üretilen Zanaat / Yemek", `${state.stats?.crafted || 0}`],
+                ["🍄 Toplanan Yabani Ürün", `${state.stats?.foraged || 0}`],
+                ["🎁 Tamamlanan Komşu İsteği", `${state.stats?.requestsFulfilled || 0}`],
+                ["🏛️ Müze Bağışı", `${donatedSet.size} / ${MUSEUM_ITEM_IDS.length}`],
+                ["🏆 Festival Kupası", `${state.trophies || 0}`],
+              ].map(([label, val]) => (
+                <div
+                  key={label}
+                  style={{
+                    background: "rgba(255,255,255,0.68)",
+                    border: "1.5px solid #b58958",
+                    borderRadius: "10px",
+                    padding: "9px 11px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  <span style={{ fontWeight: 700, color: "#5e3e22" }}>{label}</span>
+                  <strong style={{ color: "#362214" }}>{val}</strong>
+                </div>
+              ))}
             </div>
           </div>
         )}
