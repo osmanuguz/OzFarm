@@ -184,6 +184,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       enerji2: false,
       at: false,
       yardimci: false,
+      altin_anit: false,
     },
     skills: {
       toprak_ustasi: false,

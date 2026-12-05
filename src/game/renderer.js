@@ -2659,6 +2659,35 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     drawMineEntrance(ctx, time, isNight);
     drawShippingBin(ctx);
     drawGreenhouseBuilding(ctx, Boolean(state.greenhouseRepaired));
+    // Oyun sonu büyük ödülü: Bereket Vadisi Altın Anıtı (col 9, row 4)
+    if (state.upgrades?.altin_anit) {
+      const ax = 9 * TILE_SIZE + 24;
+      const ay = 4 * TILE_SIZE + 24;
+      const glow = ctx.createRadialGradient(ax, ay - 6, 4, ax, ay - 6, 44);
+      glow.addColorStop(0, "rgba(255, 224, 90, 0.42)");
+      glow.addColorStop(1, "rgba(255, 224, 90, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(ax, ay - 6, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#b8861d";
+      ctx.fillRect(ax - 14, ay + 6, 28, 10);
+      ctx.fillStyle = "#f4ce42";
+      ctx.beginPath();
+      ctx.moveTo(ax - 10, ay + 6);
+      ctx.lineTo(ax, ay - 24);
+      ctx.lineTo(ax + 10, ay + 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#8a5a08";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      const spark = Math.sin(time * 6) * 2;
+      ctx.fillStyle = "#fff8c4";
+      ctx.beginPath();
+      ctx.arc(ax, ay - 26 + spark, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
     if (isMerchantDay(state.day)) {
       drawMerchantCart(ctx, time);
     }

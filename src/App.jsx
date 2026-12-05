@@ -1549,7 +1549,11 @@ export default function App() {
       const current = prev.produce[itemId] || 0;
       const count = Math.min(current, qty);
       if (count <= 0) return prev;
-      const earned = count * getSellPrice(itemId, prev.bonusCropId, isFestivalDay(prev.day), prev.skills);
+      const earned = Math.round(
+        count *
+          getSellPrice(itemId, prev.bonusCropId, isFestivalDay(prev.day), prev.skills) *
+          (prev.upgrades?.altin_anit ? 1.15 : 1)
+      );
       sfx.coin();
       const draft = {
         ...prev,
@@ -1570,7 +1574,11 @@ export default function App() {
       const nextProduce = { ...prev.produce };
       for (const [k, qty] of Object.entries(nextProduce)) {
         if (qty > 0) {
-          earned += qty * getSellPrice(k, prev.bonusCropId, festival, prev.skills);
+          earned += Math.round(
+            qty *
+              getSellPrice(k, prev.bonusCropId, festival, prev.skills) *
+              (prev.upgrades?.altin_anit ? 1.15 : 1)
+          );
           nextProduce[k] = 0;
         }
       }
@@ -1766,7 +1774,12 @@ export default function App() {
         water: upgradeId === "sulama2" ? maxWater : prev.water,
       };
       saveGameState(next);
-      showToast(`${def.emoji} ${def.ad} aktif edildi!`);
+      if (upgradeId === "altin_anit") {
+        grantXp(next, 250, prev.player.x, prev.player.y);
+        showToast("🏛️ TEBRİKLER! Bereket Vadisi Altın Anıtı dikildi! Artık tüm satışlar kalıcı +%15!");
+      } else {
+        showToast(`${def.emoji} ${def.ad} aktif edildi!`);
+      }
       return next;
     });
   }

@@ -616,6 +616,13 @@ export const UPGRADES = {
     fiyat: 1200,
     aciklama: "Her sabah olgunlaşmış mahsulleri, meyveleri, balı ve hayvan ürünlerini otomatik toplayıp çantana koyar!",
   },
+  altin_anit: {
+    id: "altin_anit",
+    ad: "Bereket Vadisi Altın Anıtı",
+    emoji: "🏛️",
+    fiyat: 5000,
+    aciklama: "Oyunun en büyük efsane hedefi! Meydana Altın Anıt diker ve tüm satış gelirlerini kalıcı +%15 artırır!",
+  },
 };
 
 export const SPRINKLER_PRICE = 140;
