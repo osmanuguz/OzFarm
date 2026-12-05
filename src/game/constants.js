@@ -475,6 +475,57 @@ export function isMerchantDay(day) {
   return day === 1 || (day > 0 && day % 5 === 0);
 }
 
+export const BOARD_ORDERS = [
+  {
+    id: "bo_firin",
+    baslik: "Fırın Büyük Siparişi",
+    isteyen: "Ayşe Teyze",
+    gerekli: { bugday: 5, yumurta: 2 },
+    odulGold: 520,
+    odulXp: 65,
+  },
+  {
+    id: "bo_manav",
+    baslik: "Kasaba Manavı Teslimatı",
+    isteyen: "Köy Kooperatifi",
+    gerekli: { havuc: 4, domates: 3 },
+    odulGold: 680,
+    odulXp: 80,
+  },
+  {
+    id: "bo_balikci",
+    baslik: "Liman Lokantası Menüsü",
+    isteyen: "Kaptan Mert",
+    gerekli: { alabalik: 3, sazan: 2 },
+    odulGold: 720,
+    odulXp: 85,
+  },
+  {
+    id: "bo_maden",
+    baslik: "Demirci Cevher İhtiyacı",
+    isteyen: "Demir Usta",
+    gerekli: { bakir: 4, kuvars: 2 },
+    odulGold: 850,
+    odulXp: 95,
+  },
+  {
+    id: "bo_zanaat",
+    baslik: "Vadi Şöleni Hazırlığı",
+    isteyen: "Hasan Dede",
+    gerekli: { ekmek: 2, recel: 1 },
+    odulGold: 1050,
+    odulXp: 110,
+  },
+  {
+    id: "bo_kraliyet",
+    baslik: "Kraliyet Mücevher Siparişi",
+    isteyen: "Gezgin Tüccar",
+    gerekli: { inci: 2, safir: 1 },
+    odulGold: 1450,
+    odulXp: 150,
+  },
+];
+
 export const MUSEUM_ITEM_IDS = [
   "kuvars",
   "altin_cevher",

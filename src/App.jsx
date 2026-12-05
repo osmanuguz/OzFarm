@@ -4,6 +4,7 @@ import {
   ANIMAL_TYPES,
   ARTISAN_RECIPES,
   BEEHIVE_PRICE,
+  BOARD_ORDERS,
   COOKING_RECIPES,
   CROPS,
   FISH_TYPES,
@@ -1816,6 +1817,33 @@ export default function App() {
     });
   }
 
+  function handleFulfillBoardOrder(orderId) {
+    const ord = BOARD_ORDERS.find((o) => o.id === orderId);
+    if (!ord) return;
+    setGameState((prev) => {
+      if ((prev.completedBoardOrders || []).includes(orderId)) return prev;
+      const entries = Object.entries(ord.gerekli);
+      if (!entries.every(([id, qty]) => (prev.produce[id] || 0) >= qty)) return prev;
+      const nextProduce = { ...prev.produce };
+      for (const [id, qty] of entries) {
+        nextProduce[id] -= qty;
+      }
+      const draft = {
+        ...prev,
+        gold: prev.gold + ord.odulGold,
+        produce: nextProduce,
+        completedBoardOrders: [...(prev.completedBoardOrders || []), orderId],
+        stats: { ...prev.stats, totalEarned: prev.stats.totalEarned + ord.odulGold },
+      };
+      sfx.quest();
+      grantXp(draft, ord.odulXp, prev.player.x, prev.player.y);
+      checkQuestsOnState(draft);
+      saveGameState(draft);
+      showToast(`📋 ${ord.baslik} teslim edildi! +${ord.odulGold} 🪙 & +${ord.odulXp} XP!`);
+      return draft;
+    });
+  }
+
   function handleDonateMuseum(itemId) {
     setGameState((prev) => {
       const donated = prev.museumDonations || [];
@@ -2316,7 +2344,13 @@ export default function App() {
         />
       )}
 
-      {questsOpen && <QuestsModal state={gameState} onClose={() => setQuestsOpen(false)} />}
+      {questsOpen && (
+        <QuestsModal
+          state={gameState}
+          onClose={() => setQuestsOpen(false)}
+          onFulfillBoardOrder={handleFulfillBoardOrder}
+        />
+      )}
 
       {fishingOpen && (
         <FishingModal

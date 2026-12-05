@@ -168,6 +168,7 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     npcs: generateDailyRequests(createInitialNpcs(), 1, false),
     shippingBin: {}, // { itemId: qty }
     completedQuests: [],
+    completedBoardOrders: [],
     stats: {
       tilled: 0,
       planted: 0,
@@ -306,6 +307,7 @@ export function loadSavedState() {
       discovered: Array.isArray(parsed.discovered) ? parsed.discovered : [],
       museumDonations: Array.isArray(parsed.museumDonations) ? parsed.museumDonations : [],
       museumClaimed: Array.isArray(parsed.museumClaimed) ? parsed.museumClaimed : [],
+      completedBoardOrders: Array.isArray(parsed.completedBoardOrders) ? parsed.completedBoardOrders : [],
       unlockedParcels: Array.isArray(parsed.unlockedParcels) && parsed.unlockedParcels.length > 0
         ? parsed.unlockedParcels
         : ["p_start"],
