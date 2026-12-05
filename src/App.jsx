@@ -63,6 +63,7 @@ import FestivalModal from "./components/FestivalModal";
 import SaveTransferModal from "./components/SaveTransferModal";
 import MerchantModal from "./components/MerchantModal";
 import SkillsModal, { getSkillPointsEarned } from "./components/SkillsModal";
+import WorldMapModal from "./components/WorldMapModal";
 import StartScreen from "./components/StartScreen";
 import { NPC_DEFS } from "./game/npcs";
 
@@ -196,6 +197,7 @@ export default function App() {
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [merchantOpen, setMerchantOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
+  const [worldMapOpen, setWorldMapOpen] = useState(false);
   const [daySummary, setDaySummary] = useState(null);
   const [activeNpcId, setActiveNpcId] = useState(null);
   const [npcJustFulfilled, setNpcJustFulfilled] = useState(false);
@@ -216,6 +218,7 @@ export default function App() {
       saveModalOpen ||
       merchantOpen ||
       skillsOpen ||
+      worldMapOpen ||
       daySummary ||
       activeNpcId
   );
@@ -1108,6 +1111,7 @@ export default function App() {
           setSaveModalOpen(false);
           setMerchantOpen(false);
           setSkillsOpen(false);
+          setWorldMapOpen(false);
           setActiveNpcId(null);
         }
         return;
@@ -1124,6 +1128,8 @@ export default function App() {
         setQuestsOpen((p) => !p);
       } else if (k === "k") {
         setCollectionOpen((p) => !p);
+      } else if (k === "m") {
+        setWorldMapOpen((p) => !p);
       } else if (k === "h") {
         setGameState((prev) => {
           if (!prev.upgrades?.at || prev.currentZone === "house") return prev;
@@ -2071,10 +2077,23 @@ export default function App() {
             color: "#4a2a12",
           }}
         >
-          <span>
+          <button
+            type="button"
+            onClick={() => setWorldMapOpen(true)}
+            style={{
+              border: "none",
+              background: "transparent",
+              padding: 0,
+              fontWeight: 800,
+              fontSize: "11.5px",
+              color: "#4a2a12",
+              cursor: "pointer",
+            }}
+            title="Dünya Haritası & Hızlı Seyahat [M]"
+          >
             {(ZONES[gameState.currentZone] || ZONES.farm).emoji}{" "}
-            {(ZONES[gameState.currentZone] || ZONES.farm).ad}
-          </span>
+            {(ZONES[gameState.currentZone] || ZONES.farm).ad} 🗺️
+          </button>
           {gameState.currentZone !== "farm" && (
             <button
               type="button"
@@ -2411,6 +2430,14 @@ export default function App() {
           state={gameState}
           onClose={() => setFestivalOpen(false)}
           onFinishContest={handleFinishFestival}
+        />
+      )}
+
+      {worldMapOpen && (
+        <WorldMapModal
+          state={gameState}
+          onClose={() => setWorldMapOpen(false)}
+          onTravel={travelToZone}
         />
       )}
 
