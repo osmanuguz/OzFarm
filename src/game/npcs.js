@@ -1,6 +1,7 @@
 import {
   ANIMAL_PRODUCTS,
   ARTISAN_RECIPES,
+  COOKING_RECIPES,
   CROPS,
   FISH_TYPES,
   FORAGE_ITEMS,
@@ -190,6 +191,7 @@ export function getItemInfo(itemId) {
   if (ANIMAL_PRODUCTS[itemId]) return ANIMAL_PRODUCTS[itemId];
   if (FISH_TYPES[itemId]) return FISH_TYPES[itemId];
   if (ARTISAN_RECIPES[itemId]) return ARTISAN_RECIPES[itemId];
+  if (COOKING_RECIPES[itemId]) return COOKING_RECIPES[itemId];
   if (MINERALS[itemId]) return MINERALS[itemId];
   if (FORAGE_ITEMS[itemId]) return FORAGE_ITEMS[itemId];
   return null;

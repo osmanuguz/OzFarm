@@ -4,9 +4,11 @@ import {
   ANIMAL_TYPES,
   ARTISAN_RECIPES,
   BEEHIVE_PRICE,
+  COOKING_RECIPES,
   CROPS,
   FISH_TYPES,
   FORAGE_ITEMS,
+  HOUSE_DECOR,
   LAND_PARCELS,
   MAP_COLS,
   MAP_ROWS,
@@ -46,6 +48,7 @@ import FishingModal from "./components/FishingModal";
 import CraftingModal from "./components/CraftingModal";
 import CollectionModal from "./components/CollectionModal";
 import MineModal from "./components/MineModal";
+import KitchenModal from "./components/KitchenModal";
 import StartScreen from "./components/StartScreen";
 import { NPC_DEFS } from "./game/npcs";
 
@@ -59,6 +62,7 @@ function getActiveTiles(st) {
   const z = st.currentZone || "farm";
   if (z === "forest") return st.forestTiles || st.tiles;
   if (z === "beach") return st.beachTiles || st.tiles;
+  if (z === "house") return st.houseTiles || st.tiles;
   return st.tiles;
 }
 
@@ -135,6 +139,7 @@ export default function App() {
   const [craftingOpen, setCraftingOpen] = useState(false);
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [mineOpen, setMineOpen] = useState(false);
+  const [kitchenOpen, setKitchenOpen] = useState(false);
   const [daySummary, setDaySummary] = useState(null);
   const [activeNpcId, setActiveNpcId] = useState(null);
   const [npcJustFulfilled, setNpcJustFulfilled] = useState(false);
@@ -150,6 +155,7 @@ export default function App() {
       craftingOpen ||
       collectionOpen ||
       mineOpen ||
+      kitchenOpen ||
       daySummary ||
       activeNpcId
   );
@@ -410,6 +416,18 @@ export default function App() {
         travelToZone("farm", 13.5, 17.8, "up");
         return;
       }
+      if (tile.type === "gate_farm_from_house") {
+        travelToZone("farm", 5.5, 6.4, "down");
+        return;
+      }
+      if (tile.type === "bed") {
+        handleSleep();
+        return;
+      }
+      if (tile.type === "stove") {
+        setKitchenOpen(true);
+        return;
+      }
 
       // 1a2. Zümrüt Ormanı Dilek Çeşmesi
       if (tile.type === "fountain") {
@@ -448,9 +466,9 @@ export default function App() {
         }
       }
 
-      // 2. Ev kapısı -> Uyu
+      // 2. Ev kapısı -> Evin içine gir!
       if (tile.type === "house_door" || (Math.hypot(pCol - 5, pRow - 5.5) < 1.6 && tile.type === "house")) {
-        handleSleep();
+        travelToZone("house", 14.5, 12.8, "up");
         return;
       }
 
@@ -824,6 +842,7 @@ export default function App() {
           setCraftingOpen(false);
           setCollectionOpen(false);
           setMineOpen(false);
+          setKitchenOpen(false);
           setActiveNpcId(null);
         }
         return;
@@ -934,6 +953,8 @@ export default function App() {
               travelToZone("farm", 1.8, 9.5, "right");
             } else if (stepTile?.type === "gate_farm_from_beach") {
               travelToZone("farm", 13.5, 17.8, "up");
+            } else if (stepTile?.type === "gate_farm_from_house") {
+              travelToZone("farm", 5.5, 6.4, "down");
             }
 
             if (Math.abs(dx) > Math.abs(dy)) {
@@ -1170,6 +1191,7 @@ export default function App() {
       FISH_TYPES[itemId]?.enerji ||
       FORAGE_ITEMS[itemId]?.enerji ||
       ARTISAN_RECIPES[itemId]?.enerji ||
+      COOKING_RECIPES[itemId]?.enerji ||
       22;
     setGameState((prev) => {
       const cur = prev.produce[itemId] || 0;
@@ -1426,6 +1448,53 @@ export default function App() {
       saveGameState(draft);
       showToast(`🏭 ${recipe.emoji} ${recipe.ad} üretildi!`);
       return draft;
+    });
+  }
+
+  function handleCook(recipeId) {
+    const recipe = COOKING_RECIPES[recipeId];
+    if (!recipe) return;
+    setGameState((prev) => {
+      const entries = Object.entries(recipe.gerekli);
+      if (!entries.every(([matId, qty]) => (prev.produce[matId] || 0) >= qty)) {
+        sfx.error();
+        showToast("Yemek için yeterli malzemen yok.");
+        return prev;
+      }
+      const nextProduce = { ...prev.produce };
+      for (const [matId, qty] of entries) {
+        nextProduce[matId] = (nextProduce[matId] || 0) - qty;
+      }
+      nextProduce[recipe.id] = (nextProduce[recipe.id] || 0) + 1;
+      const draft = {
+        ...prev,
+        produce: nextProduce,
+        stats: { ...prev.stats, crafted: (prev.stats.crafted || 0) + 1 },
+      };
+      sfx.craft();
+      markDiscovered(draft, recipe.id);
+      grantXp(draft, recipe.xp, prev.player.x, prev.player.y);
+      checkQuestsOnState(draft);
+      saveGameState(draft);
+      showToast(`🍳 ${recipe.emoji} ${recipe.ad} pişti!`);
+      return draft;
+    });
+  }
+
+  function handleBuyDecor(decorId) {
+    const d = HOUSE_DECOR[decorId];
+    if (!d) return;
+    setGameState((prev) => {
+      if (prev.houseDecor?.[decorId] || prev.gold < d.fiyat) return prev;
+      sfx.quest();
+      const next = {
+        ...prev,
+        gold: prev.gold - d.fiyat,
+        houseDecor: { ...(prev.houseDecor || {}), [decorId]: true },
+      };
+      saveGameState(next);
+      showToast(`🛋️ ${d.emoji} ${d.ad} evine yerleştirildi!`);
+      return next;
     });
   }
 
@@ -1776,6 +1845,15 @@ export default function App() {
           onClose={() => setMineOpen(false)}
           onMineLoot={handleMineLoot}
           onReachFloor={handleReachMineFloor}
+        />
+      )}
+
+      {kitchenOpen && (
+        <KitchenModal
+          state={gameState}
+          onClose={() => setKitchenOpen(false)}
+          onCook={handleCook}
+          onBuyDecor={handleBuyDecor}
         />
       )}
 

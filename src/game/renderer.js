@@ -1250,6 +1250,161 @@ function drawLighthouse(ctx, time, isNight) {
   ctx.fill();
 }
 
+function drawHouseInterior(ctx, state, time) {
+  const decor = state.houseDecor || {};
+  const rx = 9 * TILE_SIZE;
+  const ry = 5 * TILE_SIZE;
+  const rw = 12 * TILE_SIZE;
+  const rh = 10 * TILE_SIZE;
+
+  // Dış karanlık arka plan + sıcak parke oda
+  ctx.fillStyle = "#18120e";
+  ctx.fillRect(0, 0, MAP_COLS * TILE_SIZE, MAP_ROWS * TILE_SIZE);
+
+  // Parke zemin (yatay ahşap tahtalar)
+  const floorGrad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
+  floorGrad.addColorStop(0, "#d4a872");
+  floorGrad.addColorStop(1, "#bc8c54");
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(rx + TILE_SIZE, ry + TILE_SIZE, rw - 2 * TILE_SIZE, rh - 2 * TILE_SIZE);
+
+  ctx.strokeStyle = "rgba(92, 54, 22, 0.24)";
+  ctx.lineWidth = 1.2;
+  for (let py = ry + TILE_SIZE; py < ry + rh - TILE_SIZE; py += 16) {
+    ctx.beginPath();
+    ctx.moveTo(rx + TILE_SIZE, py);
+    ctx.lineTo(rx + rw - TILE_SIZE, py);
+    ctx.stroke();
+  }
+
+  // Ahşap duvar çerçevesi
+  ctx.fillStyle = "#6e4120";
+  ctx.fillRect(rx, ry, rw, TILE_SIZE); // Üst duvar
+  ctx.fillRect(rx, ry + rh - TILE_SIZE, rw, TILE_SIZE); // Alt duvar
+  ctx.fillRect(rx, ry, TILE_SIZE, rh); // Sol duvar
+  ctx.fillRect(rx + rw - TILE_SIZE, ry, TILE_SIZE, rh); // Sağ duvar
+  ctx.fillStyle = "#8c562c";
+  ctx.fillRect(rx + 6, ry + 6, rw - 12, TILE_SIZE - 12);
+
+  // Çıkış paspası (alt orta)
+  const ex = 14 * TILE_SIZE;
+  const ey = 14 * TILE_SIZE;
+  ctx.fillStyle = "#a84432";
+  ctx.fillRect(ex + 6, ey + 6, 2 * TILE_SIZE - 12, TILE_SIZE - 12);
+  ctx.strokeStyle = "#f2cf7e";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(ex + 10, ey + 10, 2 * TILE_SIZE - 20, TILE_SIZE - 20);
+  ctx.fillStyle = "#fff6d6";
+  ctx.font = "bold 10.5px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🚪 DIŞARI ÇIK", ex + TILE_SIZE, ey + 28);
+
+  // Dekor 1: Anadolu Kilimi (salonun ortasında)
+  if (decor.hali) {
+    const hx = 13 * TILE_SIZE;
+    const hy = 9 * TILE_SIZE;
+    ctx.fillStyle = "#a82d2d";
+    ctx.fillRect(hx, hy, 4 * TILE_SIZE, 3 * TILE_SIZE);
+    ctx.strokeStyle = "#f2c94c";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(hx + 8, hy + 8, 4 * TILE_SIZE - 16, 3 * TILE_SIZE - 16);
+    ctx.fillStyle = "#2b5b84";
+    ctx.beginPath();
+    ctx.moveTo(hx + 2 * TILE_SIZE, hy + 22);
+    ctx.lineTo(hx + 3 * TILE_SIZE - 16, hy + 1.5 * TILE_SIZE);
+    ctx.lineTo(hx + 2 * TILE_SIZE, hy + 3 * TILE_SIZE - 22);
+    ctx.lineTo(hx + TILE_SIZE + 16, hy + 1.5 * TILE_SIZE);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Yatak (sol üst: cols 10..11, rows 6..7)
+  const bx = 10 * TILE_SIZE;
+  const by = 6 * TILE_SIZE;
+  ctx.fillStyle = "#5c3417";
+  ctx.fillRect(bx + 4, by + 4, 2 * TILE_SIZE - 8, 2 * TILE_SIZE - 8);
+  ctx.fillStyle = "#fff8eb";
+  ctx.fillRect(bx + 10, by + 10, 2 * TILE_SIZE - 20, 24);
+  ctx.fillStyle = "#c8463e";
+  ctx.fillRect(bx + 10, by + 34, 2 * TILE_SIZE - 20, 2 * TILE_SIZE - 46);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🛏️ YATAK", bx + TILE_SIZE, by + 64);
+
+  // Mutfak Ocağı & Tezgah (sağ üst: cols 17..19, row 6)
+  const sx = 17 * TILE_SIZE;
+  const sy = 6 * TILE_SIZE;
+  ctx.fillStyle = "#8a5a32";
+  ctx.fillRect(sx + 2, sy + 2, 3 * TILE_SIZE - 4, TILE_SIZE - 4);
+  ctx.fillStyle = "#d9d4cc";
+  ctx.fillRect(sx + 6, sy + 6, 3 * TILE_SIZE - 12, TILE_SIZE - 14);
+  // Ocak gözleri
+  ctx.fillStyle = "#2b2b2b";
+  ctx.beginPath();
+  ctx.arc(sx + 26, sy + 22, 9, 0, Math.PI * 2);
+  ctx.arc(sx + 54, sy + 22, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ff782b";
+  ctx.beginPath();
+  ctx.arc(sx + 26, sy + 22, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#362214";
+  ctx.font = "bold 10px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🍳 MUTFAK", sx + 1.5 * TILE_SIZE, sy + 42);
+
+  // Dekor 2: Taş Şömine (kuzey duvar orta: cols 13..15, row 5)
+  if (decor.somine) {
+    const fx = 13.5 * TILE_SIZE;
+    const fy = 5 * TILE_SIZE;
+    ctx.fillStyle = "#7a756e";
+    ctx.fillRect(fx, fy + 4, 2 * TILE_SIZE, TILE_SIZE + 8);
+    ctx.fillStyle = "#1f1510";
+    ctx.beginPath();
+    ctx.arc(fx + TILE_SIZE, fy + TILE_SIZE + 8, 20, Math.PI, 0);
+    ctx.fill();
+    const fl = Math.sin(time * 12) * 2.5;
+    ctx.fillStyle = "#ff6a1a";
+    ctx.beginPath();
+    ctx.moveTo(fx + TILE_SIZE - 10, fy + TILE_SIZE + 8);
+    ctx.quadraticCurveTo(fx + TILE_SIZE, fy + TILE_SIZE - 14 + fl, fx + TILE_SIZE + 10, fy + TILE_SIZE + 8);
+    ctx.fill();
+  }
+
+  // Dekor 3: Vadi Tablosu (kuzey duvar)
+  if (decor.tablo) {
+    const tx = 11.5 * TILE_SIZE;
+    const ty = 5 * TILE_SIZE + 8;
+    ctx.fillStyle = "#5c3416";
+    ctx.fillRect(tx, ty, 52, 32);
+    ctx.fillStyle = "#7cc7f0";
+    ctx.fillRect(tx + 4, ty + 4, 44, 13);
+    ctx.fillStyle = "#5ca848";
+    ctx.fillRect(tx + 4, ty + 17, 44, 11);
+    ctx.fillStyle = "#ffe066";
+    ctx.beginPath();
+    ctx.arc(tx + 14, ty + 10, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Dekor 4: Salon Saksısı (sağ köşe)
+  if (decor.bitki) {
+    const px = 18.5 * TILE_SIZE;
+    const py = 12 * TILE_SIZE;
+    ctx.fillStyle = "#b55d35";
+    ctx.fillRect(px + 14, py + 24, 20, 18);
+    ctx.fillStyle = "#2f853b";
+    ctx.beginPath();
+    ctx.arc(px + 24, py + 18, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#55b853";
+    ctx.beginPath();
+    ctx.arc(px + 21, py + 14, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawShippingBin(ctx) {
   const x = 8 * TILE_SIZE;
   const y = 5 * TILE_SIZE;
@@ -1480,7 +1635,9 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
       ? state.forestTiles || state.tiles
       : zoneId === "beach"
         ? state.beachTiles || state.tiles
-        : state.tiles;
+        : zoneId === "house"
+          ? state.houseTiles || state.tiles
+          : state.tiles;
   const atlas = getTextureAtlas();
   const grassTextures = atlas.grass[season.id] || atlas.grass.ilkbahar;
   const unlockedSet = new Set(state.unlockedParcels || ["p_start"]);
@@ -1504,7 +1661,10 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     return t === "water" || t === "pier";
   };
 
-  // 1. Zemin, taş yol, kumsal, tarla, kıyılı gölet, çitler (Pre-baked GPU hızlandırmalı dokular)
+  // 1. Zemin (Ev içi özel ahşap oda veya dış vadi dokuları)
+  if (zoneId === "house") {
+    drawHouseInterior(ctx, state, time);
+  } else {
   for (let r = startRow; r <= endRow; r++) {
     for (let c = startCol; c <= endCol; c++) {
       const tile = activeTiles[r][c];
@@ -1666,6 +1826,7 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
       }
     }
   }
+  }
 
   // 1b. Parsel sınırları ve kilitli arazi tabelaları (sadece Bereket Vadisi'nde)
   if (zoneId === "farm") {
@@ -1811,7 +1972,7 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
 
   if (zoneId === "farm") {
     if (Math.hypot(pCol - 5, pRow - 5.5) < 2) {
-      drawHint(5.5 * TILE_SIZE, 5.1 * TILE_SIZE, "[E] Uyu / Yeni Gün");
+      drawHint(5.5 * TILE_SIZE, 5.1 * TILE_SIZE, "[E] Eve Gir 🏠");
     }
     if (Math.hypot(pCol - 10.5, pRow - 4) < 2) {
       drawHint(11 * TILE_SIZE, 3.8 * TILE_SIZE, "[E] Değirmen Atölyesi");
@@ -1844,6 +2005,13 @@ export function renderWorld(ctx, canvasWidth, canvasHeight, state, targetTile, p
     }
     if (pCol >= 12 && pCol <= 15 && pRow >= 11 && pRow <= 16) {
       drawHint(14 * TILE_SIZE, 13.5 * TILE_SIZE, "[E] Okyanusta Balık Tut 🎣");
+    }
+  } else if (zoneId === "house") {
+    if (Math.hypot(pCol - 11, pRow - 7.5) < 2.2) {
+      drawHint(11 * TILE_SIZE, 6.2 * TILE_SIZE, "[E] Yatakta Uyu 🌙");
+    }
+    if (Math.hypot(pCol - 18, pRow - 7) < 2.2) {
+      drawHint(18.5 * TILE_SIZE, 6.2 * TILE_SIZE, "[E] Mutfak & Dekor 🍳");
     }
   }
 

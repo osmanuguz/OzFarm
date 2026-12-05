@@ -4,6 +4,7 @@ import {
   ANIMAL_TYPES,
   ARTISAN_RECIPES,
   BEEHIVE_PRICE,
+  COOKING_RECIPES,
   CROPS,
   FISH_TYPES,
   FORAGE_ITEMS,
@@ -37,6 +38,7 @@ export default function ShopModal({
     ...Object.values(ANIMAL_PRODUCTS).map((a) => ({ ...a, qty: state.produce[a.id] || 0 })),
     ...Object.values(FISH_TYPES).map((f) => ({ ...f, qty: state.produce[f.id] || 0 })),
     ...Object.values(ARTISAN_RECIPES).map((r) => ({ ...r, qty: state.produce[r.id] || 0 })),
+    ...Object.values(COOKING_RECIPES).map((ck) => ({ ...ck, qty: state.produce[ck.id] || 0 })),
     ...Object.values(MINERALS).map((m) => ({ ...m, qty: state.produce[m.id] || 0 })),
     ...Object.values(FORAGE_ITEMS).map((fg) => ({ ...fg, qty: state.produce[fg.id] || 0 })),
   ].filter((item) => item.qty > 0);

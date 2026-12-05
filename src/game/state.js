@@ -2,6 +2,7 @@ import {
   ANIMAL_PRODUCTS,
   ANIMAL_TYPES,
   ARTISAN_RECIPES,
+  COOKING_RECIPES,
   CROPS,
   FISH_TYPES,
   FORAGE_ITEMS,
@@ -13,6 +14,7 @@ import {
   TILE_SIZE,
   createBeachTiles,
   createForestTiles,
+  createHouseTiles,
   createInitialTiles,
   getMaxSoilForLevel,
   getXpNeededForLevel,
@@ -62,6 +64,8 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
     tiles: createInitialTiles(),
     forestTiles: createForestTiles(),
     beachTiles: createBeachTiles(),
+    houseTiles: createHouseTiles(),
+    houseDecor: { hali: false, bitki: false, tablo: false, somine: false },
     seeds: {
       bugday: 6,
       havuc: 2,
@@ -110,6 +114,11 @@ export function createInitialState(farmerName = "Çiftçi", shirtColor = "#d9534
       inci: 0,
       denizyildizi: 0,
       mercan: 0,
+      omlet: 0,
+      havuc_kek: 0,
+      balik_izgara: 0,
+      menemen: 0,
+      orman_guvec: 0,
     },
     discovered: [],
     sprinklers: 0,
@@ -240,6 +249,8 @@ export function loadSavedState() {
       tiles: migratedTiles,
       forestTiles: migratedForest,
       beachTiles: migratedBeach,
+      houseTiles: createHouseTiles(),
+      houseDecor: { ...initial.houseDecor, ...(parsed.houseDecor || {}) },
       currentZone: parsed.currentZone || "farm",
       visitedZones: Array.isArray(parsed.visitedZones) && parsed.visitedZones.length > 0
         ? parsed.visitedZones
@@ -319,6 +330,8 @@ export function getSellPrice(itemId, bonusCropId, isFestival = false) {
     price = FISH_TYPES[itemId].satisFiyat;
   } else if (ARTISAN_RECIPES[itemId]) {
     price = ARTISAN_RECIPES[itemId].satisFiyat;
+  } else if (COOKING_RECIPES[itemId]) {
+    price = COOKING_RECIPES[itemId].satisFiyat;
   } else if (MINERALS[itemId]) {
     price = MINERALS[itemId].satisFiyat;
   } else if (FORAGE_ITEMS[itemId]) {

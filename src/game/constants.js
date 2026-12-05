@@ -135,6 +135,72 @@ export const ZONES = {
     emoji: "🏖️",
     aciklama: "Okyanus incileri, mercanlar ve derin deniz balıkçılığı.",
   },
+  house: {
+    id: "house",
+    ad: "Çiftlik Evi",
+    emoji: "🏠",
+    aciklama: "Sıcak evin: yatakta uyu, mutfakta yemek pişir, odanı dekore et.",
+  },
+};
+
+export const HOUSE_DECOR = {
+  hali: { id: "hali", ad: "Anadolu Kilimi", emoji: "🧶", fiyat: 180, aciklama: "Salonun ortasına sıcak dokuma kilim serer." },
+  bitki: { id: "bitki", ad: "Salon Saksısı", emoji: "🪴", fiyat: 120, aciklama: "Pencere kenarına yemyeşil salon bitkisi ekler." },
+  tablo: { id: "tablo", ad: "Vadi Tablosu", emoji: "🖼️", fiyat: 220, aciklama: "Duvara Bereket Vadisi manzaralı tablo asar." },
+  somine: { id: "somine", ad: "Taş Şömine", emoji: "🔥", fiyat: 320, aciklama: "Kuzey duvara çıtırdayan sıcacık taş şömine kurar." },
+};
+
+export const COOKING_RECIPES = {
+  omlet: {
+    id: "omlet",
+    ad: "Köy Omleti",
+    emoji: "🍳",
+    satisFiyat: 165,
+    enerji: 68,
+    xp: 26,
+    gerekli: { yumurta: 1, sut: 1 },
+    aciklama: "1× Yumurta + 1× Süt ile sıcacık sabah kahvaltısı.",
+  },
+  havuc_kek: {
+    id: "havuc_kek",
+    ad: "Havuçlu Kek",
+    emoji: "🍰",
+    satisFiyat: 215,
+    enerji: 75,
+    xp: 30,
+    gerekli: { havuc: 1, bugday: 1 },
+    aciklama: "1× Havuç + 1× Buğday ile mis kokulu ev keki.",
+  },
+  balik_izgara: {
+    id: "balik_izgara",
+    ad: "Izgara Alabalık",
+    emoji: "🍽️",
+    satisFiyat: 245,
+    enerji: 85,
+    xp: 34,
+    gerekli: { alabalik: 1 },
+    aciklama: "1× Dere Alabalığı'ndan çıtır ızgara ziyafeti.",
+  },
+  menemen: {
+    id: "menemen",
+    ad: "Sıcak Menemen",
+    emoji: "🥘",
+    satisFiyat: 265,
+    enerji: 82,
+    xp: 35,
+    gerekli: { domates: 1, yumurta: 1 },
+    aciklama: "1× Domates + 1× Yumurta ile klasik köy menemeni.",
+  },
+  orman_guvec: {
+    id: "orman_guvec",
+    ad: "Orman Güveci",
+    emoji: "🍲",
+    satisFiyat: 420,
+    enerji: 115,
+    xp: 48,
+    gerekli: { mantar: 1, havuc: 1, domates: 1 },
+    aciklama: "1× Mantar + 1× Havuç + 1× Domates ile doyurucu güveç.",
+  },
 };
 
 export const FISH_TYPES = {
@@ -880,6 +946,46 @@ export function createBeachTiles() {
   return tiles;
 }
 
+export function createHouseTiles() {
+  const tiles = [];
+  for (let r = 0; r < MAP_ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < MAP_COLS; c++) {
+      let type = "void";
+      // Evin sıcak iç mekanı (cols 9..20, rows 5..14)
+      if (r >= 5 && r <= 14 && c >= 9 && c <= 20) {
+        const isWall = r === 5 || r === 14 || c === 9 || c === 20;
+        type = isWall ? "wall" : "wood_floor";
+      }
+      // Çıkış kapısı paspası (alt orta: r=14, cols 14..15)
+      if (r === 14 && (c === 14 || c === 15)) {
+        type = "gate_farm_from_house";
+      }
+      // Yatak (sol üst: cols 10..11, rows 6..7)
+      if ((r === 6 || r === 7) && (c === 10 || c === 11)) {
+        type = "bed";
+      }
+      // Mutfak Ocağı & Tezgah (sağ üst: cols 17..19, row 6)
+      if (r === 6 && c >= 17 && c <= 19) {
+        type = "stove";
+      }
+      row.push({
+        type,
+        decor: null,
+        tilled: false,
+        watered: false,
+        crop: null,
+        sprinkler: false,
+        beehive: false,
+        hasHoney: false,
+        forage: null,
+      });
+    }
+    tiles.push(row);
+  }
+  return tiles;
+}
+
 export function isTileSolid(tile) {
   if (!tile) return true;
   return (
@@ -894,6 +1000,10 @@ export function isTileSolid(tile) {
     tile.type === "fountain" ||
     tile.type === "campfire" ||
     tile.type === "lighthouse" ||
+    tile.type === "void" ||
+    tile.type === "wall" ||
+    tile.type === "bed" ||
+    tile.type === "stove" ||
     tile.type === "bin" ||
     tile.type === "fence"
   );

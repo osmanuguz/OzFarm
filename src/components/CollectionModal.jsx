@@ -1,6 +1,7 @@
 import {
   ANIMAL_PRODUCTS,
   ARTISAN_RECIPES,
+  COOKING_RECIPES,
   CROPS,
   FISH_TYPES,
   FORAGE_ITEMS,
@@ -18,6 +19,7 @@ export default function CollectionModal({ state, onClose }) {
     { baslik: "⛏️ Maden Cevherleri", items: Object.values(MINERALS) },
     { baslik: "🍄 Yabani Doğa Ürünleri", items: Object.values(FORAGE_ITEMS) },
     { baslik: "🍞 Zanaat & Atölye Ürünleri", items: Object.values(ARTISAN_RECIPES) },
+    { baslik: "🍳 Ev Yemekleri", items: Object.values(COOKING_RECIPES) },
   ];
 
   const totalItems = sections.reduce((sum, s) => sum + s.items.length, 0);
